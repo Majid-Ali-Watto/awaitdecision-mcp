@@ -1,0 +1,23 @@
+# Open Questions
+
+> A local app that holds questions needing a decision from another person or team before code can change, for example a rule that two services handle differently. Read it before proposing a rule another team may own, and cite the question number (#id).
+
+## Read
+
+- MCP (streamable HTTP, read-only): {base}/mcp, with tools `search_questions`, `get_question`, `list_projects`, `list_decisions` (rules already agreed, with their text) and `find_similar_questions` (duplicate check by title).
+- `GET {base}/api/questions?q=<words>&kind=question|suggestion|improvement&status=open|discussing|done&topic=<name>&asked_to=<name>`: JSON list. Every word of `q` must match. Also `decided=true`, `stale=true`, `overdue=true`, `sort=updated|created|priority|due`.
+- `GET {base}/api/questions/similar?title=<title>`: questions with a similar title, most alike first, with their decisions.
+- `GET {base}/api/questions/<id>/markdown`: one question as Markdown, with its examples, links, notes, related questions, its decision and the repository and branch it was asked from.
+- `GET {base}/api/questions/<id>/history`: every change to the question, oldest first.
+- `GET {base}/api/export/markdown?ids=<id>&ids=<id>`: several questions as one Markdown document, in that order.
+- `GET {base}/api/projects`: project names and counts.
+- `GET {base}/docs`: the full API (OpenAPI).
+
+## Write (only after the user approves)
+
+Draft the question in the chat first. Send it only after the user approves that draft.
+
+- `POST {base}/api/questions` with JSON: `title`, `context`, `projects` (existing names), `topics`, `examples` (`[{label, content}]`), `links` (`[{label, url}]`, http or https only), `asked_to`, `priority` (low|normal|high), `due_date` (`YYYY-MM-DD`), `blocked_by` (question ids), `duplicate_of` (a question id), `kind` (`question`, the default, `suggestion` or `improvement`), `source` (`"claude"` for an AI tool), `repo_path` (output of `git rev-parse --show-toplevel`) and `branch` (output of `git branch --show-current`).
+- Search for a duplicate first: `GET {base}/api/questions/similar?title=<title>`, then `GET {base}/api/questions?q=<words>`.
+- Record an answer: `PATCH {base}/api/questions/<id>` with `{"status": "done", "decision": "..."}`.
+- Add a dated note from the discussion: `POST {base}/api/questions/<id>/notes` with `{"body": "..."}`.
