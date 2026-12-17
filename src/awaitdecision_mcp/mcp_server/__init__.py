@@ -9,7 +9,7 @@ question. Its safeguards:
 - A question with a similar title is refused until the call says ``not_a_duplicate``, so a duplicate is not saved.
 - It always saves an open question with no decision, marked as written by an AI tool (``source`` "claude").
 - At most MCP_CREATE_MAX questions per MCP_CREATE_WINDOW_SECONDS, against a looping agent.
-- ``AWAITDECISION_MCP_WRITE=0`` removes the tool.
+- ``AWAITDECISION_MCP_WRITE`` (default ``1``) keeps the tool; ``0`` removes it.
 - Input goes through the same ``QuestionCreate`` model and route function as ``POST /api/questions``.
 
 Every result lands in the caller's context window, so each tool answers with one compact text block: one line per

@@ -27,7 +27,7 @@ The full API is in the README and at `/docs`.
 
 - MCP, streamable HTTP at `http://localhost:8077/mcp`: `search_questions`, `get_question` (Markdown), `list_projects`, `list_decisions` (agreed rules with their text), `find_similar_questions`, and `create_question`, the one tool that writes.
 - Plain HTTP: `GET /api/questions/{id}/markdown`.
-- MCP writes only through `create_question`, which only adds. Do not add MCP tools that change, answer or delete a question; those stay on the REST API and the UI. `create_question` keeps its safeguards: not marked read-only (clients ask the user), refused without `user_approved`, refused for a similar title without `not_a_duplicate`, always `open` with no decision and `source` "claude", rate-limited (`MCP_CREATE_MAX` per `MCP_CREATE_WINDOW_SECONDS`), removed by `AWAITDECISION_MCP_WRITE=0`.
+- MCP writes only through `create_question`, which only adds. Do not add MCP tools that change, answer or delete a question; those stay on the REST API and the UI. `create_question` keeps its safeguards: not marked read-only (clients ask the user), refused without `user_approved`, refused for a similar title without `not_a_duplicate`, always `open` with no decision and `source` "claude", rate-limited (`MCP_CREATE_MAX` per `MCP_CREATE_WINDOW_SECONDS`), on by default (`AWAITDECISION_MCP_WRITE=1`), removed by `AWAITDECISION_MCP_WRITE=0`.
 - MCP results go into the caller's context window: one compact text block (`structured_output=False`), one line per question, empty fields left out, long texts cut.
 
 ## Code
@@ -35,7 +35,7 @@ The full API is in the README and at `/docs`.
 Package `src/awaitdecision_mcp/`, installed into `.venv` by `uv sync`; `uv run awaitdecision-mcp` starts it (`__main__.py`).
 
 - `main.py`: `create_app(settings, db_url)`. On startup it backs up the database, creates missing tables, columns and indexes, and purges the trash older than 30 days. It adds `SecurityMiddleware` and gzip, serves the API at `/api`, MCP at `/mcp`, and `static/` at `/`.
-- `config.py`: `Settings.from_env()` (`AWAITDECISION_DB_PATH`, `AWAITDECISION_ALLOWED_HOSTS`, `AWAITDECISION_MCP_WRITE`) and the fixed limits (stale and trash days, body sizes, backups).
+- `config.py`: `Settings.from_env()` (`AWAITDECISION_DB_PATH`, `AWAITDECISION_ALLOWED_HOSTS`, `AWAITDECISION_MCP_WRITE`, default 1) and the fixed limits (stale and trash days, body sizes, backups).
 - `security.py`: one ASGI middleware: unknown `Host` → 400 (DNS rebinding), a write from another `Origin` → 403 (CSRF), bodies over 1 MB (5 MB for images) → 413, and security headers with a strict CSP (not on `/docs`, which loads a CDN).
 - `database.py`: engine (foreign keys, WAL, `synchronous=NORMAL`, `busy_timeout`), `create_schema`, the session dependency.
 - `models.py`: `Project` and `Topic` (names unique, `NOCASE`); `Question`; `Example` and `Link` (ordered by `position`); `Note`; `Attachment` (bytes in the database, `data` deferred); `Change` (the history); the many-to-many `question_projects` and `question_topics`; the self-references `question_blockers` and `question_duplicates` (one original per question).

@@ -62,6 +62,7 @@ StartLimitBurst=10
 [Service]
 WorkingDirectory=$ROOT
 ExecStart="$SERVER" --host 127.0.0.1 --port $PORT
+Environment=AWAITDECISION_MCP_WRITE=1
 Restart=on-failure
 RestartSec=3
 

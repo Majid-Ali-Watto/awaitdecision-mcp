@@ -45,7 +45,7 @@ class CompactMCPServer(MCPServer):
 
 
 def build_mcp(sessions: sessionmaker[Session], allow_write: bool = True) -> MCPServer:
-    """The MCP server; ``allow_write=False`` leaves out create_question (``AWAITDECISION_MCP_WRITE=0``)."""
+    """The MCP server. ``allow_write`` (``AWAITDECISION_MCP_WRITE``, default 1) keeps create_question."""
     instructions = READ_RULES + (WRITE_RULES if allow_write else READ_ONLY_RULES)
     server = CompactMCPServer("awaitdecision-mcp", instructions=instructions)
     register_read_tools(server, sessions)

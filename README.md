@@ -46,7 +46,7 @@ Open <http://localhost:8077>, create your first project with ＋ in the sidebar,
 | --- | --- | --- |
 | `AWAITDECISION_DB_PATH` | `data/questions.db` in the project folder | The SQLite database file |
 | `AWAITDECISION_ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1]` | Host names the app answers to, comma-separated |
-| `AWAITDECISION_MCP_WRITE` | `1` | `0` removes the MCP tool `create_question`, leaving MCP read-only |
+| `AWAITDECISION_MCP_WRITE` | `1` | `1` keeps the MCP tool `create_question`; `0` removes it, leaving MCP read-only |
 
 ### Make targets
 
@@ -93,7 +93,7 @@ Any AI tool can read the questions, so it can check what is undecided, or alread
   - Codex: `[mcp_servers.awaitdecision-mcp]` with `url = "http://localhost:8077/mcp"` in `~/.codex/config.toml`
   - VS Code (Copilot), Cursor and others: an HTTP server entry with that URL in their `mcp.json`
 
-A tool drafts the question in the chat and saves it only after you approve. `create_question` only adds: nothing over MCP changes, answers or deletes a question. It is not marked read-only, so tools like Claude Code ask you before each call (don't auto-approve it); it is refused unless the call says you approved it, refused when a question with a similar title exists until you confirm it is different, always saves an open question with no decision, and takes at most 10 questions per 10 minutes. Set `AWAITDECISION_MCP_WRITE=0` to turn it off.
+A tool drafts the question in the chat and saves it only after you approve. `create_question` only adds: nothing over MCP changes, answers or deletes a question. It is not marked read-only, so tools like Claude Code ask you before each call (don't auto-approve it); it is refused unless the call says you approved it, refused when a question with a similar title exists until you confirm it is different, always saves an open question with no decision, and takes at most 10 questions per 10 minutes. It is on by default (`AWAITDECISION_MCP_WRITE=1`); set `AWAITDECISION_MCP_WRITE=0` to turn it off.
 
 ## API
 

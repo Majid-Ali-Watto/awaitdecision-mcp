@@ -6,8 +6,8 @@ Environment variables:
 - ``AWAITDECISION_ALLOWED_HOSTS``: comma-separated host names the app answers to.
   Default: ``localhost,127.0.0.1,[::1]``. Requests with another ``Host`` header are refused, which blocks
   DNS-rebinding attacks from web pages.
-- ``AWAITDECISION_MCP_WRITE``: ``0`` (or ``false``, ``no``, ``off``) removes the MCP tool that saves questions,
-  leaving MCP read-only. Default: on.
+- ``AWAITDECISION_MCP_WRITE``: ``1`` keeps the MCP tool that saves questions, ``create_question``; ``0`` (or
+  ``false``, ``no``, ``off``) removes it, leaving MCP read-only. Default: ``1``.
 """
 
 import os

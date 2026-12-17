@@ -5,6 +5,7 @@ from dataclasses import replace
 
 from fastapi.testclient import TestClient
 
+from awaitdecision_mcp.config import Settings
 from awaitdecision_mcp.main import create_app
 from awaitdecision_mcp.mcp_server import create_tool
 from helpers import MCP_HEADERS, QUESTION, mcp_call, mcp_create
@@ -144,6 +145,15 @@ def test_mcp_create_question_is_rate_limited(settings, monkeypatch):
         third = mcp_create(c, title="Third subject")
         assert third["isError"] and "at most 2 questions per 10 minutes" in third["content"][0]["text"]
         assert c.get("/api/questions").json()["total"] == 2
+
+
+def test_mcp_write_is_on_by_default(monkeypatch):
+    monkeypatch.delenv("AWAITDECISION_MCP_WRITE", raising=False)
+    assert Settings.from_env().mcp_write is True
+    monkeypatch.setenv("AWAITDECISION_MCP_WRITE", "1")
+    assert Settings.from_env().mcp_write is True
+    monkeypatch.setenv("AWAITDECISION_MCP_WRITE", "0")
+    assert Settings.from_env().mcp_write is False
 
 
 def test_mcp_write_can_be_turned_off(settings):
