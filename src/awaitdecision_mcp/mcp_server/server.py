@@ -19,8 +19,9 @@ READ_ONLY_RULES = " Read-only."
 
 
 def compact_schema(node: Any, in_names: bool = False) -> Any:
-    """The schema without the "title" labels pydantic gives every field: they repeat the field names. Keys inside
-    "properties" and "$defs" are names, not labels, so a field called "title" stays."""
+    """The schema without what only repeats or states the obvious: the "title" labels pydantic gives every field
+    (they repeat the field names) and empty defaults ("", false, []), which the tools' docstrings already say mean
+    "any". Keys inside "properties" and "$defs" are names, not labels, so a field called "title" stays."""
     if isinstance(node, list):
         return [compact_schema(x) for x in node]
     if not isinstance(node, dict):
@@ -30,7 +31,7 @@ def compact_schema(node: Any, in_names: bool = False) -> Any:
     return {
         k: compact_schema(v, in_names=k in ("properties", "$defs"))
         for k, v in node.items()
-        if not (k == "title" and isinstance(v, str))
+        if not (k == "title" and isinstance(v, str)) and not (k == "default" and v in ("", False, []))
     }
 
 

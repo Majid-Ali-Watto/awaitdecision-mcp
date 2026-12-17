@@ -37,9 +37,17 @@ def register_read_tools(server: MCPServer, sessions: sessionmaker[Session]) -> N
         topic: str = "",
         status: Literal["open", "discussing", "done", ""] = "",
         kind: Literal["question", "suggestion", "improvement", ""] = "",
+        priority: Literal["low", "normal", "high", ""] = "",
+        asked_to: str = "",
+        hybrid: bool = False,
+        stale: bool = False,
+        overdue: bool = False,
+        decided: bool = False,
+        sort: Literal["updated", "created", "priority", "due"] = "updated",
         limit: int = SEARCH_LIMIT,
     ) -> str:
-        """Search questions (every query word must match). Empty filters mean any. One line each."""
+        """Find questions, one line each. `query` is free text over everything; use `asked_to` for a person or team.
+        Empty or false filters mean any."""
 
         def run(session: Session) -> str:
             project_id = resolve_projects(session, [project])[0].id if project else None
@@ -47,9 +55,16 @@ def register_read_tools(server: MCPServer, sessions: sessionmaker[Session]) -> N
                 session,
                 q=query or None,
                 project=project_id,
+                hybrid=hybrid,
                 topic=topic or None,
-                status_=status or None,
                 kind=kind or None,
+                status_=status or None,
+                priority=priority or None,
+                asked_to=asked_to or None,
+                stale=stale,
+                overdue=overdue,
+                decided=decided,
+                sort=sort,
                 limit=max(1, min(limit, SEARCH_MAX)),
             )
             lines = [count_line(len(result.items), result.total, "questions")]

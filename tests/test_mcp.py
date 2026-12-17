@@ -43,6 +43,30 @@ def test_mcp_tools_read_questions(client):
     assert foreign.status_code == 400  # refused by the app before it reaches MCP
 
 
+def test_mcp_search_takes_every_filter(client):
+    def make(title, **extra):
+        return client.post("/api/questions", json={**QUESTION, "title": title, **extra}).json()
+
+    a = make("Bank rule", asked_to="BA", priority="high", decision="Agreed", status="done")
+    b = make("Balance rule", asked_to="Product owner", priority="low", kind="suggestion", due_date="2000-01-01")
+    c = make("Hybrid rule", projects=["Alpha", "Beta"], topics=["Payments"])
+
+    def ids(**arguments):
+        text = mcp_call(client, "search_questions", **arguments)["content"][0]["text"]
+        return [int(line.split()[0][1:]) for line in text.splitlines()[1:]]
+
+    assert {a["id"], b["id"]} <= set(ids(query="ba"))  # free text also hits "Bank", "Balance"
+    assert ids(asked_to="ba") == [a["id"]]  # the "asked to" filter, not a free-text match
+    assert ids(priority="low") == [b["id"]]
+    assert ids(kind="suggestion") == [b["id"]]
+    assert ids(overdue=True) == [b["id"]]
+    assert ids(decided=True) == [a["id"]]
+    assert ids(hybrid=True) == [c["id"]]
+    assert ids(topic="payments") == [c["id"]]
+    assert ids(status="done") == [a["id"]]
+    assert ids(sort="priority")[0] == a["id"]  # high before low
+
+
 def test_mcp_results_stay_small(client):
     long = "word " * 2000
     for i in range(3):
