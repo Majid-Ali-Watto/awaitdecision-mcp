@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Adds Open Questions to a Linux desktop, for the current user only:
+# Adds AwaitDecision MCP to a Linux desktop, for the current user only:
 #   - a systemd user service that runs the server and starts with the session,
-#   - an "Open Questions" launcher in the applications menu (pin it to the dock if you like),
+#   - an "AwaitDecision MCP" launcher in the applications menu (pin it to the dock if you like),
 #   - an icon in the top bar, started at login, to open the UI and start or stop the server.
 # Usage: install.sh [--uninstall]. PORT (default 8077) must match the port the app runs on.
 set -euo pipefail
@@ -9,12 +9,12 @@ set -euo pipefail
 PORT="${PORT:-8077}"
 URL="http://localhost:$PORT"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-TRAY="$ROOT/desktop/linux/open-questions-tray"
-SERVER="$ROOT/.venv/bin/open-questions"
+TRAY="$ROOT/desktop/linux/awaitdecision-mcp-tray"
+SERVER="$ROOT/.venv/bin/awaitdecision-mcp"
 
-UNIT="$HOME/.config/systemd/user/open-questions.service"
-LAUNCHER="$HOME/.local/share/applications/open-questions.desktop"
-AUTOSTART="$HOME/.config/autostart/open-questions-tray.desktop"
+UNIT="$HOME/.config/systemd/user/awaitdecision-mcp.service"
+LAUNCHER="$HOME/.local/share/applications/awaitdecision-mcp.desktop"
+AUTOSTART="$HOME/.config/autostart/awaitdecision-mcp-tray.desktop"
 ICONS="$HOME/.local/share/icons/hicolor/scalable/apps"
 
 # An icon theme with an icon-theme.cache is looked up through that cache only, so a stale one hides new icons.
@@ -30,9 +30,9 @@ refresh_icon_cache() {
 }
 
 if [[ "${1:-}" == "--uninstall" ]]; then
-  systemctl --user disable --now open-questions.service 2>/dev/null || true
-  pkill -f "^/usr/bin/python3 .*open-questions-tray( |$)" || true
-  rm -f "$UNIT" "$LAUNCHER" "$AUTOSTART" "$ICONS/open-questions.svg" "$ICONS/open-questions-symbolic.svg"
+  systemctl --user disable --now awaitdecision-mcp.service 2>/dev/null || true
+  pkill -f "^/usr/bin/python3 .*awaitdecision-mcp-tray( |$)" || true
+  rm -f "$UNIT" "$LAUNCHER" "$AUTOSTART" "$ICONS/awaitdecision-mcp.svg" "$ICONS/awaitdecision-mcp-symbolic.svg"
   refresh_icon_cache
   systemctl --user daemon-reload
   echo "Removed the service, launcher and top-bar icon. The database in data/ is untouched."
@@ -50,12 +50,12 @@ if ! /usr/bin/python3 -c "import gi; gi.require_version('Dbusmenu', '0.4')" 2>/d
 fi
 
 mkdir -p "$(dirname "$UNIT")" "$(dirname "$LAUNCHER")" "$(dirname "$AUTOSTART")" "$ICONS"
-cp "$ROOT/desktop/icons/open-questions.svg" "$ROOT/desktop/icons/open-questions-symbolic.svg" "$ICONS/"
+cp "$ROOT/desktop/icons/awaitdecision-mcp.svg" "$ROOT/desktop/icons/awaitdecision-mcp-symbolic.svg" "$ICONS/"
 refresh_icon_cache
 
 cat > "$UNIT" <<EOF
 [Unit]
-Description=Open Questions server
+Description=AwaitDecision MCP server
 StartLimitIntervalSec=60
 StartLimitBurst=10
 
@@ -72,10 +72,10 @@ EOF
 cat > "$LAUNCHER" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Open Questions
+Name=AwaitDecision MCP
 Comment=Questions, suggestions and improvements waiting on a decision
 Exec="$TRAY" --url $URL --open
-Icon=open-questions
+Icon=awaitdecision-mcp
 Terminal=false
 Categories=Office;
 Keywords=questions;decisions;suggestions;improvements;
@@ -84,10 +84,10 @@ EOF
 cat > "$AUTOSTART" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Open Questions (top bar)
-Comment=Top-bar icon for Open Questions
+Name=AwaitDecision MCP (top bar)
+Comment=Top-bar icon for AwaitDecision MCP
 Exec="$TRAY" --url $URL
-Icon=open-questions
+Icon=awaitdecision-mcp
 Terminal=false
 NoDisplay=true
 X-GNOME-Autostart-enabled=true
@@ -95,22 +95,22 @@ EOF
 
 chmod +x "$TRAY"
 systemctl --user daemon-reload
-systemctl --user enable open-questions.service >/dev/null
-systemctl --user reset-failed open-questions.service 2>/dev/null || true
+systemctl --user enable awaitdecision-mcp.service >/dev/null
+systemctl --user reset-failed awaitdecision-mcp.service 2>/dev/null || true
 update-desktop-database "$(dirname "$LAUNCHER")" 2>/dev/null || true
 
-if systemctl --user is-active --quiet open-questions.service; then
-  systemctl --user restart open-questions.service
+if systemctl --user is-active --quiet awaitdecision-mcp.service; then
+  systemctl --user restart awaitdecision-mcp.service
 elif (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then
   echo "Port $PORT is already in use (a server started with 'make run'?)."
-  echo "The service starts at the next login; or stop that server and run: systemctl --user start open-questions"
+  echo "The service starts at the next login; or stop that server and run: systemctl --user start awaitdecision-mcp"
 else
-  systemctl --user start open-questions.service
+  systemctl --user start awaitdecision-mcp.service
 fi
 
 # Replace a running top-bar icon, so it picks up changes.
-if pkill -f "^/usr/bin/python3 .*open-questions-tray( |$)"; then
-  for _ in {1..50}; do pgrep -f "^/usr/bin/python3 .*open-questions-tray( |$)" >/dev/null || break; sleep 0.1; done
+if pkill -f "^/usr/bin/python3 .*awaitdecision-mcp-tray( |$)"; then
+  for _ in {1..50}; do pgrep -f "^/usr/bin/python3 .*awaitdecision-mcp-tray( |$)" >/dev/null || break; sleep 0.1; done
 fi
 setsid "$TRAY" --url "$URL" >/dev/null 2>&1 < /dev/null &
-echo "Installed. Open Questions is in the applications menu and the top bar."
+echo "Installed. AwaitDecision MCP is in the applications menu and the top bar."

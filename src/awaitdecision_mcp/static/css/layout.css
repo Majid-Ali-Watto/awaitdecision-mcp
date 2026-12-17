@@ -1,0 +1,18 @@
+/* The page's grid: sidebar, list and drawer. */
+
+/* ---------- layout ---------- */
+.app {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) auto;
+  height: 100vh;
+}
+.sidebar {
+  border-right: 1px solid var(--border);
+  background: var(--panel);
+  padding: 18px 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.main { display: flex; flex-direction: column; min-width: 0; overflow: hidden; container-type: inline-size; }

@@ -1,3 +1,5 @@
+from helpers import QUESTION, ids
+
 SAMPLE = {
     "title": "Username: allow symbols such as '-' and '.'?",
     "context": "Alpha accepts only letters and spaces in a username.",
@@ -17,10 +19,6 @@ def create(client, **overrides):
     response = client.post("/api/questions", json={**SAMPLE, **overrides})
     assert response.status_code == 201, response.text
     return response.json()
-
-
-def ids(response):
-    return [q["id"] for q in response.json()["items"]]
 
 
 def test_create_returns_full_question(client):
@@ -140,4 +138,13 @@ def test_project_crud_and_delete_guard(client):
 
 def test_ui_is_served(client):
     response = client.get("/")
-    assert response.status_code == 200 and "Open Questions" in response.text
+    assert response.status_code == 200 and "AwaitDecision MCP" in response.text
+
+
+def test_repo_and_branch_are_stored_searchable_and_editable(client):
+    q = client.post("/api/questions", json=QUESTION).json()
+    assert (q["repo_path"], q["branch"]) == (QUESTION["repo_path"], QUESTION["branch"])
+    assert [x["id"] for x in client.get("/api/questions", params={"q": "upload-limits"}).json()["items"]] == [q["id"]]
+
+    patched = client.patch(f"/api/questions/{q['id']}", json={"branch": "release/17"}).json()
+    assert patched["branch"] == "release/17" and patched["repo_path"] == QUESTION["repo_path"]

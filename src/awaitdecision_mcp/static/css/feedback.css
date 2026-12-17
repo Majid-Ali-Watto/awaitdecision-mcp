@@ -1,0 +1,23 @@
+/* Toasts and motion. */
+
+/* ---------- toasts ---------- */
+.toasts { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 100; }
+.toast {
+  display: flex; align-items: center; gap: 14px;
+  padding: 10px 14px; border-radius: 10px;
+  background: #1f2430; color: #f2f4f7; box-shadow: var(--shadow-lg);
+  animation: rise .2s ease; font-size: 13.5px;
+}
+.toast.error { background: #7f1d1d; }
+.toast button { border: 0; background: none; color: #a5b4fc; font-weight: 600; padding: 0; }
+.toast.leaving { animation: fade .2s reverse forwards; }
+
+/* ---------- motion ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(24px); } }
+@keyframes pop { from { opacity: 0; transform: scale(.97) translateY(6px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

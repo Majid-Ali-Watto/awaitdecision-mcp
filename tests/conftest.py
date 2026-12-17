@@ -1,8 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from open_questions.config import Settings
-from open_questions.main import create_app
+from awaitdecision_mcp.config import Settings
+from awaitdecision_mcp.main import create_app
 
 # The test client sends "Host: testserver"; the MCP tests send "Host: localhost:8077".
 TEST_SETTINGS = Settings(allowed_hosts=("testserver", "localhost"))

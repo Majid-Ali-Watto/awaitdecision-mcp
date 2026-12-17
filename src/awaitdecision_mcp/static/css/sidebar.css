@@ -1,0 +1,105 @@
+/* The sidebar: sections, views, projects, topics; kinds, the segmented control and status dots. */
+
+/* ---------- sidebar ---------- */
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
+.brand-mark {
+  width: 32px; height: 32px; border-radius: 9px;
+  display: grid; place-items: center;
+  background: linear-gradient(135deg, #6366f1, #4338ca);
+  color: #fff; font-weight: 700; font-size: 18px;
+}
+.brand-name { font-weight: 650; }
+.brand-sub { font-size: 12px; color: var(--muted); }
+
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav-item {
+  display: flex; align-items: center; gap: 9px;
+  width: 100%; padding: 7px 8px;
+  border: 0; border-radius: 7px; background: none;
+  text-align: left; color: var(--text);
+  transition: background .12s;
+  position: relative;
+}
+.nav-item:hover { background: var(--panel-2); }
+.nav-item.active { background: var(--accent-soft); color: var(--accent-text); font-weight: 550; }
+.nav-icon { width: 16px; text-align: center; color: var(--muted); }
+#scope-nav .side-head { margin-top: 4px; }
+
+/* Kinds: questions, suggestions and improvements. Each has a colour for its icon and badge. */
+:root { --suggestion: #7c3aed; --suggestion-soft: #f3edff; --improvement: #0e7490; --improvement-soft: #e3f6fa; }
+:root[data-theme="dark"] { --suggestion: #c4b5fd; --suggestion-soft: #2a2140; --improvement: #67e8f9; --improvement-soft: #12303a; }
+.kind-icon { font-weight: 700; }
+.kind-icon.question { color: var(--accent); }
+.kind-icon.suggestion { color: var(--suggestion); }
+.kind-icon.improvement { color: var(--improvement); }
+.kind-badge {
+  display: inline-flex; align-items: center; gap: 3px; padding: 0 7px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; line-height: 18px; white-space: nowrap;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+}
+.kind-badge.question { color: var(--accent-text); background: var(--accent-soft); }
+.kind-badge.suggestion { color: var(--suggestion); background: var(--suggestion-soft); }
+.kind-badge.improvement { color: var(--improvement); background: var(--improvement-soft); }
+.scope-title .kind-badge { font-size: 12px; }
+.drawer-head .kind-badge { margin-left: -2px; }
+.kind-seg span { padding: 4px 2px; font-size: 12px; white-space: nowrap; }
+.kind-seg input[value="suggestion"]:checked + span { color: var(--suggestion); }
+.kind-seg input[value="improvement"]:checked + span { color: var(--improvement); }
+.nav-item.active .nav-icon { color: var(--accent); }
+.nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-item .count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; margin: 0 3.5px; }
+.nav-item .edit {
+  opacity: 0; border: 0; background: none; color: var(--muted);
+  padding: 0 2px; border-radius: 4px; font-size: 13px;
+}
+.nav-item:hover .edit, .nav-item .edit:focus-visible { opacity: 1; }
+.nav-item:hover .count { display: none; }
+.nav-item:not(:hover) .edit { width: 0; padding: 0; overflow: hidden; }
+@media (hover: none) {
+  .nav-item:not(:hover) .edit { opacity: 1; width: auto; padding: 0 2px; }
+}
+
+.side-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 8px 6px;
+  font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--faint);
+}
+.topic-cloud { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 6px; }
+.topic-cloud .empty { font-size: 12px; color: var(--faint); padding: 0 2px; }
+.side-foot {
+  margin-top: auto; padding: 12px 6px 0; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.link-btn { border: 0; background: none; padding: 4px 2px; font-size: 12px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+.link-btn:hover { color: var(--text); }
+
+/* Segmented control: theme switch and the drawer's status. */
+.seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--panel-2); border-radius: 9px; }
+.seg button {
+  border: 0; background: none; padding: 4px 10px; border-radius: 6px;
+  color: var(--muted); font-size: 13px; font-weight: 500; transition: background .15s, color .15s;
+}
+.seg button:hover { color: var(--text); }
+.seg button[aria-checked="true"] { background: var(--panel); color: var(--text); box-shadow: var(--shadow); }
+.seg-small button { padding: 2px 8px; font-size: 12px; }
+
+/* Status: a coloured dot, and the drawer's status dropdown. */
+.status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--faint); }
+.status-dot.open { background: var(--open); }
+.status-dot.discussing { background: var(--discussing); }
+.status-dot.done { background: var(--done); }
+.status-menu .menu-list { left: 0; right: auto; min-width: 250px; }
+.status-trigger {
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px 0 12px;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 999px;
+  font-size: 13px; font-weight: 600; background: var(--panel-2);
+}
+.status-trigger.open { color: var(--open); background: var(--open-soft); }
+.status-trigger.discussing { color: var(--discussing); background: var(--discussing-soft); }
+.status-trigger.done { color: var(--done); background: var(--done-soft); }
+.status-trigger:hover { filter: brightness(.97); }
+[data-theme="dark"] .status-trigger:hover { filter: brightness(1.15); }
+.status-menu [role="menuitemradio"][aria-checked="true"] { font-weight: 600; background: var(--panel-2); }
+.status-menu [role="menuitemradio"][aria-checked="true"]::after { content: "✓"; margin-left: 8px; color: var(--accent); }

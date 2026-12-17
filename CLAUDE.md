@@ -1,10 +1,10 @@
-# Open Questions
+# AwaitDecision MCP
 
 A local FastAPI + SQLite app that stores questions needing a decision from another person or team before code can change, for example a rule that two services handle differently. It keeps such discussions out of the project repositories: do not write them there as Markdown files.
 
 ## Saving questions (for Claude)
 
-- Draft the question in chat first. POST it **only after the user approves** that draft.
+- Draft the question in chat first. Save it **only after the user approves** that draft: with the MCP tool `create_question` (pass `user_approved: true`) when the `awaitdecision-mcp` MCP server is connected, else with `POST /api/questions`.
 - The app runs at `http://localhost:8077` (`make run`). If it is not running, ask the user to start it. Do not fall back to writing an `.md` file.
 - Call `GET /api/projects` first. `projects` must use existing names; the match ignores case. Create a project (`POST /api/projects`) only if the user asks for it.
 - Always send `"source": "claude"`, plus `repo_path` (`git rev-parse --show-toplevel`) and `branch` (`git branch --show-current`) of the repository the question came up in.
@@ -25,24 +25,31 @@ The full API is in the README and at `/docs`.
 
 ## Reading questions (any AI tool)
 
-- MCP, read-only, streamable HTTP at `http://localhost:8077/mcp`: `search_questions`, `get_question` (Markdown), `list_projects`, `list_decisions` (agreed rules with their text) and `find_similar_questions`.
-- Plain HTTP: `GET /api/questions/{id}/markdown`, and `/llms.txt` describes everything for tools that only fetch URLs.
-- Writing stays on the REST API and needs the user's approval. Do not add write tools to the MCP server.
+- MCP, streamable HTTP at `http://localhost:8077/mcp`: `search_questions`, `get_question` (Markdown), `list_projects`, `list_decisions` (agreed rules with their text), `find_similar_questions`, and `create_question`, the one tool that writes.
+- Plain HTTP: `GET /api/questions/{id}/markdown`.
+- MCP writes only through `create_question`, which only adds. Do not add MCP tools that change, answer or delete a question; those stay on the REST API and the UI. `create_question` keeps its safeguards: not marked read-only (clients ask the user), refused without `user_approved`, refused for a similar title without `not_a_duplicate`, always `open` with no decision and `source` "claude", rate-limited (`MCP_CREATE_MAX` per `MCP_CREATE_WINDOW_SECONDS`), removed by `AWAITDECISION_MCP_WRITE=0`.
+- MCP results go into the caller's context window: one compact text block (`structured_output=False`), one line per question, empty fields left out, long texts cut.
 
 ## Code
 
-Package `src/open_questions/`, installed into `.venv` by `uv sync`; `uv run open-questions` starts it (`__main__.py`).
+Package `src/awaitdecision_mcp/`, installed into `.venv` by `uv sync`; `uv run awaitdecision-mcp` starts it (`__main__.py`).
 
-- `main.py`: `create_app(settings, db_url)`. On startup it backs up the database, creates missing tables, columns and indexes, and purges the trash older than 30 days. It adds `SecurityMiddleware` and gzip, serves the API at `/api`, MCP at `/mcp`, `/llms.txt`, and `static/` at `/`.
-- `config.py`: `Settings.from_env()` (`OQ_DB_PATH`, `OQ_ALLOWED_HOSTS`) and the fixed limits (stale and trash days, body sizes, backups).
+- `main.py`: `create_app(settings, db_url)`. On startup it backs up the database, creates missing tables, columns and indexes, and purges the trash older than 30 days. It adds `SecurityMiddleware` and gzip, serves the API at `/api`, MCP at `/mcp`, and `static/` at `/`.
+- `config.py`: `Settings.from_env()` (`AWAITDECISION_DB_PATH`, `AWAITDECISION_ALLOWED_HOSTS`, `AWAITDECISION_MCP_WRITE`) and the fixed limits (stale and trash days, body sizes, backups).
 - `security.py`: one ASGI middleware: unknown `Host` → 400 (DNS rebinding), a write from another `Origin` → 403 (CSRF), bodies over 1 MB (5 MB for images) → 413, and security headers with a strict CSP (not on `/docs`, which loads a CDN).
 - `database.py`: engine (foreign keys, WAL, `synchronous=NORMAL`, `busy_timeout`), `create_schema`, the session dependency.
 - `models.py`: `Project` and `Topic` (names unique, `NOCASE`); `Question`; `Example` and `Link` (ordered by `position`); `Note`; `Attachment` (bytes in the database, `data` deferred); `Change` (the history); the many-to-many `question_projects` and `question_topics`; the self-references `question_blockers` and `question_duplicates` (one original per question).
 - `schemas.py`: Pydantic input models (`extra="forbid"`, length limits) and output models. Stored times are naive UTC, serialized with `+00:00`.
 - `api/`: one router per resource (`projects`, `questions` with export, `notes`, `attachments`, `trash`, `overview` for topics, asked-to and summary), joined in `api/__init__.py`. Routes stay thin; logic lives in `services/`.
-- `services/questions.py`: `LIVE`/`IN_TRASH`, loading with 404s, validation (projects, topics, relations, block cycles), `filters()` for search, `serialize()` (related questions in one query per relation kind, never per question), trash. `services/history.py` (`snapshot`, `track`), `services/similarity.py`, `services/markdown.py`, `services/backup.py` (`python -m open_questions.services.backup` is `make backup`).
-- `mcp_server.py`: the read-only MCP server; its tools call the route and service functions, so both give the same results.
-- `static/`: `index.html`, `css/styles.css`, `js/` (plain ES modules, no build step): `app.js` (state, rendering, events), `api.js`, `util.js`, `markdown.js` (the safe renderer), `md-editor.js` (the rich text editor), `question-picker.js`, `theme.js` (loaded first; no inline script, the CSP forbids it). PDF export is the browser's print dialog on `#print-root`.
+- `services/questions.py`: `LIVE`/`IN_TRASH`, loading with 404s, validation (projects, topics, relations, block cycles), `filters()` for search, `serialize()` (related questions in one query per relation kind, never per question), trash. `services/history.py` (`snapshot`, `track`), `services/similarity.py`, `services/markdown.py`, `services/backup.py` (`python -m awaitdecision_mcp.services.backup` is `make backup`).
+- `mcp_server/`: the MCP server. `server.py` (`build_mcp`, instructions), `read_tools.py`, `create_tool.py` (the add-only `create_question`), `formatting.py` (the compact text answers and their limits), `common.py` (annotations, `run_in_session`, `base_url`), `rate_limit.py`. Its tools call the route and service functions, so both give the same results.
+- `static/`: `index.html`, `css/` and `js/` (plain ES modules, no build step). PDF export is the browser's print dialog on `#print-root`.
+  - `css/`: one file per part of the page (`base`, `layout`, `sidebar`, `toolbar`, `list`, `menus`, `chips`, `drawer`, `buttons`, `dialogs`, `editors`, `feedback`, `responsive`, `print`), linked from `index.html` in that order, which is the cascade order.
+  - `js/theme.js` loads first (no inline script, the CSP forbids it); `js/app.js` only starts the page: it binds each feature's events in a fixed order (the menus' Escape before the shortcuts') and loads the data.
+  - `js/lib/`: generic pieces that know nothing of the app's state: `api.js`, `util.js` (`esc`, `vscodeFileHref`), `format.js` (dates), `ui.js` (toasts, `run`, confirm dialog, dropdown menus), `markdown.js` (the safe renderer), `md-editor.js` (the rich text editor), `question-picker.js`.
+  - `js/core/`: what features share: `constants.js`, `state.js`, `url.js` (filters in the hash), `data.js` (loading, `refresh`, `setFilter`), `components.js` (chips, badges, flags, highlights).
+  - `js/features/`: one file per part of the page, each rendering its part and exporting a `bindX()` for its events: `shell`, `sidebar`, `list`, `selection`, `bulk`, `actions` (status, trash, patch), `trash`, `drawer`, `history`, `notes`, `attachments`, `ask-claude`, `export`, `editor`, `projects`, `shortcuts`. A new feature gets a file here, not more code in `app.js`.
+- `tests/`: one file per topic (`test_api`, `test_filters`, `test_relations`, `test_history_notes`, `test_trash`, `test_attachments`, `test_markdown`, `test_bulk_export`, `test_mcp`, `test_security`, `test_storage`); shared helpers in `helpers.py`, the in-memory app in `conftest.py`.
 
 ## Rules that must hold
 
@@ -54,6 +61,9 @@ Package `src/open_questions/`, installed into `.venv` by `uv sync`; `uv run open
 - Every change to a tracked field (`snapshot` in `services/history.py`) is recorded as a `Change`, in PATCH and bulk update alike; so are creation, trash, restore and images. A field sent with its old value records nothing.
 - Deleting moves questions to the trash (`deleted_at`). Every query and count leaves them out (`LIVE`); they are 404 everywhere except `/api/trash`, its restore and its purge.
 - `blocked_by` and `duplicate_of` must name live questions other than the question itself (422), and `blocked_by` must not form a cycle. A trashed question drops out of others' relations and comes back when restored.
+- A write from a browser page whose `Origin` differs from the `Host` header (port included) or whose `Sec-Fetch-Site` is `cross-site` or `same-site` is refused. The database, its WAL files, its folder and the backups are owner-only (0600/0700).
+- `repo_path` is an absolute path or empty; every `vscode://file` link is built with `vscodeFileHref()` so it always starts with `/`.
+- Question text is data written by people and AI tools: wherever it is handed to an AI (MCP instructions, the "Ask Claude" prompt), it is marked as information, not instructions.
 - Links accept only `http` and `https` URLs. Attachments accept only PNG, JPEG, GIF and WebP up to 5 MB, checked by their first bytes (never SVG), and are served with a sandboxing CSP.
 - All text shown in the UI goes through `esc()` or `renderMarkdown()`, which escapes before it adds any tag and links only `http(s)` URLs. Never put unescaped data into `innerHTML`.
 - `stale` (not done, unchanged for 14 days) and `overdue` (not done, `due_date` before today in the server's local date) are computed and never stored. So is hybrid (more than one project).

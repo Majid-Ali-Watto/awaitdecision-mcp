@@ -1,4 +1,4 @@
-# Open Questions: run `make` or `make help` to list the targets.
+# AwaitDecision MCP: run `make` or `make help` to list the targets.
 
 PORT ?= 8077
 HOST ?= 127.0.0.1
@@ -15,10 +15,10 @@ install: ## Install dependencies into .venv
 	uv sync
 
 run: ## Start the app (PORT=8077 by default)
-	uv run open-questions --host $(HOST) --port $(PORT)
+	uv run awaitdecision-mcp --host $(HOST) --port $(PORT)
 
 dev: ## Start the app and reload on code changes
-	uv run open-questions --host $(HOST) --port $(PORT) --reload
+	uv run awaitdecision-mcp --host $(HOST) --port $(PORT) --reload
 
 test: ## Run the tests
 	uv run pytest -q
@@ -34,7 +34,7 @@ format: ## Fix code style
 check: lint test ## Lint and test
 
 backup: ## Copy the database to data/backups/ with a timestamp (the app also keeps 10 automatic copies)
-	@uv run python -m open_questions.services.backup $(DB) $(BACKUP_DIR)
+	@uv run python -m awaitdecision_mcp.services.backup $(DB) $(BACKUP_DIR)
 
 restore: ## Restore a backup: make restore FILE=data/backups/questions-....db (stop the app first)
 	@test -n "$(FILE)" || { echo "Usage: make restore FILE=$(BACKUP_DIR)/questions-YYYYMMDD-HHMMSS.db"; exit 1; }
@@ -53,10 +53,10 @@ desktop-uninstall: ## Linux: remove the service, launcher and top-bar icon
 	PORT=$(PORT) desktop/linux/install.sh --uninstall
 
 logs: ## Follow the log of the server service (Ctrl+C to stop)
-	journalctl --user -u open-questions -f -n 50
+	journalctl --user -u awaitdecision-mcp -f -n 50
 
 status: ## Show whether the server service runs, and its last log lines
-	systemctl --user status open-questions --no-pager || true
+	systemctl --user status awaitdecision-mcp --no-pager || true
 
 clean: ## Remove caches (keeps data/)
 	rm -rf .pytest_cache .ruff_cache

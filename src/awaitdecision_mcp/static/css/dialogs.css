@@ -1,0 +1,112 @@
+/* Dialogs, text inputs and the question editor. */
+
+/* ---------- modal ---------- */
+.modal {
+  padding: 0; border: 1px solid var(--border); border-radius: 14px;
+  background: var(--panel); color: var(--text);
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  box-shadow: var(--shadow-lg);
+}
+.modal.small { width: min(400px, calc(100vw - 32px)); }
+.modal[open] { animation: pop .18s cubic-bezier(.2, .8, .2, 1); }
+.modal::backdrop { background: rgb(15 17 21 / 45%); backdrop-filter: blur(2px); animation: fade .18s; }
+.modal form { display: flex; flex-direction: column; max-height: calc(100vh - 48px); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.modal-head h2, .modal-body h2 { margin: 0; font-size: 16px; }
+.modal-body { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.modal-foot { display: flex; align-items: center; gap: 8px; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--border); }
+.modal-foot .hint { margin-right: auto; font-size: 12px; color: var(--faint); }
+.modal-foot .spacer { flex: 1; }
+.muted { color: var(--muted); }
+.shortcut-list { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 0; align-items: center; }
+.shortcut-list dt { white-space: nowrap; }
+.shortcut-list dd { margin: 0; color: var(--muted); }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field > span { font-size: 13px; font-weight: 550; }
+.field > span em { font-style: normal; font-weight: 400; color: var(--faint); margin-left: 6px; }
+/* Text inputs share one look; .md-editor and .qpicker-box are boxes that hold their own input. */
+.field input, .field textarea, .tag-input, .side-field input:not([type="radio"]), .link-row input,
+.qpicker-box, .md-editor, .title-input {
+  width: 100%; padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--bg);
+  transition: border-color .15s, box-shadow .15s;
+}
+.field textarea { resize: vertical; }
+.field input:focus, .field textarea:focus, .tag-input:focus-within, .side-field input:not([type="radio"]):focus,
+.link-row input:focus, .qpicker-box:focus-within, .md-editor:focus-within, .title-input:focus {
+  outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.field select, .side-field select { width: 100%; }
+.invalid, .field .invalid { border-color: var(--danger) !important; box-shadow: 0 0 0 3px var(--danger-soft) !important; }
+.field input[spellcheck="false"], .side-field input[spellcheck="false"] { font-family: var(--mono); font-size: 12.5px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- question editor: main column and details column ---------- */
+.modal.editor-modal { width: min(1120px, calc(100vw - 32px)); }
+.editor-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 0; padding: 0; }
+.editor-main { padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.editor-side {
+  padding: 20px; display: flex; flex-direction: column; gap: 16px;
+  border-left: 1px solid var(--border); background: color-mix(in srgb, var(--panel-2) 55%, var(--panel));
+}
+.title-input { font-size: 19px; font-weight: 600; padding: 10px 12px; background: var(--panel); }
+.title-input::placeholder { font-weight: 500; color: var(--faint); }
+.editor-section { display: flex; flex-direction: column; gap: 8px; }
+.section-head { display: flex; align-items: baseline; gap: 10px; }
+.section-head > :first-child { font-size: 13px; font-weight: 650; }
+.section-head .hint { font-size: 12px; color: var(--faint); }
+.side-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.side-label { font-size: 11.5px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.side-label em { font-style: normal; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--faint); margin-left: 4px; }
+.side-field input:not([type="radio"]), .side-field select, .editor-side .tag-input, .editor-side .qpicker-box { background: var(--panel); }
+.side-more summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
+.side-more summary:hover { color: var(--text); }
+.side-more[open] { gap: 12px; }
+.side-more[open] summary { margin-bottom: 2px; }
+.editor-side .chip-picker .chip { padding: 3px 10px; font-size: 12.5px; }
+
+/* Priority: three radio buttons that look like one segmented control. */
+.radio-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; }
+.radio-seg label { position: relative; }
+.radio-seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.radio-seg span { display: block; padding: 4px 6px; border-radius: 6px; text-align: center; font-size: 12.5px; font-weight: 550; color: var(--muted); }
+.radio-seg input:checked + span { background: var(--panel); color: var(--text); box-shadow: var(--shadow); }
+.radio-seg input[value="high"]:checked + span { color: var(--danger); }
+.radio-seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Examples: one card each, with a label, the value, and buttons to reorder or remove it. */
+.example-list, .link-list { display: flex; flex-direction: column; gap: 8px; }
+.example-list:empty, .link-list:empty { display: none; }
+.example-card {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--panel); overflow: hidden;
+  animation: rise .18s; transition: border-color .15s, box-shadow .15s;
+}
+.example-card:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.example-card-head {
+  display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 10px;
+  background: var(--code-bg); border-bottom: 1px solid var(--code-border);
+}
+.example-num {
+  flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 11px; font-weight: 700; color: var(--accent-text); background: var(--accent-soft);
+}
+.example-label { flex: 1; min-width: 0; border: 0; background: none; padding: 4px 2px; font-weight: 600; font-size: 13px; outline: 0; }
+.example-label::placeholder { font-weight: 400; color: var(--faint); }
+.example-tools { display: flex; gap: 2px; }
+.example-tools .icon-btn svg { width: 16px; height: 16px; }
+.example-tools .icon-btn:disabled { opacity: .3; cursor: default; background: none; }
+.example-content {
+  display: block; width: 100%; min-height: 56px; padding: 10px 12px; border: 0; outline: 0; resize: vertical;
+  background: var(--panel); font: 12.5px/1.55 var(--mono); color: var(--code-text);
+}
+.add-row {
+  width: 100%; padding: 9px; border: 1.5px dashed var(--border-strong); border-radius: 10px; background: none;
+  color: var(--muted); font-size: 13px; font-weight: 550; text-align: center;
+}
+.add-row:hover, .add-row:focus-visible { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
+.link-row { display: grid; grid-template-columns: auto minmax(120px, 200px) minmax(0, 1fr) auto; gap: 8px; align-items: center; animation: rise .18s; }
+.link-row .link-icon svg { width: 16px; height: 16px; fill: var(--faint); display: block; }
+.link-row .link-url { font-family: var(--mono); font-size: 12.5px; }
+.link-row .icon-btn svg { width: 16px; height: 16px; }

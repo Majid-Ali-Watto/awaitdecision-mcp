@@ -1,0 +1,59 @@
+/* Print: Save as PDF prints only #print-root. */
+
+/* ---------- print: "Save as PDF" prints only #print-root, always in light colours ---------- */
+#print-root { display: none; }
+@media print {
+  /* The margins live on #print-root, not on @page: Chrome drops @page margins when its dialog says
+     Margins "None". Cloned padding repeats them at the top and bottom of every page. */
+  @page { margin: 0; }
+  html, body { height: auto; margin: 0; background: #fff !important; }
+  body > :not(#print-root) { display: none !important; }
+  #print-root {
+    display: block; color: #111827;
+    padding: 14mm 15mm;
+    box-decoration-break: clone; -webkit-box-decoration-break: clone;
+    font: 10.5pt/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact;
+  }
+  #print-root code, #print-root pre { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }
+  .p-cover { padding-bottom: 14pt; margin-bottom: 18pt; border-bottom: 2px solid #111827; }
+  .p-cover h1 { margin: 0 0 4pt; font-size: 20pt; }
+  .p-cover p { margin: 0 0 10pt; color: #4b5563; }
+  .p-cover ol { margin: 0; padding-left: 18pt; }
+  .p-cover li { margin: 2pt 0; }
+  .p-q + .p-q { margin-top: 20pt; padding-top: 16pt; border-top: 1px solid #d1d5db; }
+  .p-top { display: flex; align-items: center; gap: 8pt; color: #6b7280; font-size: 9.5pt; }
+  .p-q h2 { margin: 4pt 0 10pt; font-size: 15pt; line-height: 1.3; break-after: avoid; }
+  .p-q h3 { margin: 12pt 0 4pt; font-size: 9pt; letter-spacing: .06em; text-transform: uppercase; color: #6b7280; break-after: avoid; }
+  .p-pill { padding: 0 6pt; border-radius: 99px; font-size: 8.5pt; font-weight: 600; border: 1px solid currentColor; }
+  .p-pill.open { color: #1d4ed8; background: #eff6ff; }
+  .p-pill.discussing { color: #b45309; background: #fffbeb; }
+  .p-pill.done { color: #15803d; background: #f0fdf4; }
+  .p-prio.high { color: #b91c1c; font-weight: 600; }
+  .p-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3pt 14pt; margin: 0; font-size: 9.5pt; break-inside: avoid; }
+  .p-facts dt { color: #6b7280; }
+  .p-facts dd { margin: 0; overflow-wrap: anywhere; }
+  .p-badge {
+    display: inline-flex; align-items: center; gap: 4pt; padding: 0 6pt; border-radius: 99px; font-size: 8.5pt;
+    border: 1px solid #cbd5e1; background: #f1f5f9; color: #334155;
+  }
+  .p-badge i { width: 6pt; height: 6pt; border-radius: 50%; }
+  .p-badge[style] { border-color: color-mix(in srgb, var(--c) 50%, #fff); background: color-mix(in srgb, var(--c) 12%, #fff); color: color-mix(in srgb, var(--c) 55%, #000); }
+  .p-badge.hybrid { border-color: #a5b4fc; background: #eef2ff; color: #3730a3; }
+  .p-prose { white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; }
+  .p-prose code, .p-facts code { font-size: .9em; padding: 0 3pt; border-radius: 3pt; background: #f1f5f9; border: 1px solid #cbd5e1; }
+  .p-prose a { color: #1d4ed8; }
+  .p-example { border: 1px solid #cbd5e1; border-radius: 5pt; margin: 6pt 0; break-inside: avoid; }
+  .p-example-label { padding: 3pt 8pt; font-size: 9pt; font-weight: 600; background: #f1f5f9; border-bottom: 1px solid #cbd5e1; }
+  .p-example pre { margin: 0; padding: 6pt 8pt; font-size: 9pt; white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; }
+  .p-decision { border-left: 3pt solid #15803d; background: #f0fdf4; padding: 6pt 10pt; }
+  .p-url { color: #6b7280; font-size: 8.5pt; overflow-wrap: anywhere; }
+  .p-shots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8pt; }
+  .p-shots figure { margin: 0; break-inside: avoid; }
+  .p-shots img { max-width: 100%; max-height: 90mm; border: 1px solid #cbd5e1; border-radius: 4pt; }
+  .p-shots figcaption { font-size: 8.5pt; color: #6b7280; }
+  .p-notes { margin: 0; padding-left: 14pt; }
+  .p-notes li { margin: 3pt 0; break-inside: avoid; }
+  .p-notes b { font-size: 9pt; color: #4b5563; font-weight: 600; }
+  .p-none { color: #6b7280; font-style: italic; margin: 0; }
+}

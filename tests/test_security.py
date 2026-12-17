@@ -3,8 +3,8 @@
 from fastapi.testclient import TestClient
 from sqlalchemy import event
 
-from open_questions.config import JSON_MAX_BYTES
-from open_questions.security import host_name
+from awaitdecision_mcp.config import JSON_MAX_BYTES
+from awaitdecision_mcp.security import host_name
 
 
 def test_unknown_hosts_are_refused(client: TestClient):
@@ -25,6 +25,10 @@ def test_cross_origin_changes_are_refused(client: TestClient):
     refused = client.post("/api/projects", json=body, headers={"origin": "https://attacker.example"})
     assert refused.status_code == 403
     assert client.post("/api/projects", json=body, headers={"origin": "null"}).status_code == 403
+    # Another app on the same machine (another port) is another origin.
+    assert client.post("/api/projects", json=body, headers={"origin": "http://testserver:3000"}).status_code == 403
+    assert client.post("/api/projects", json=body, headers={"sec-fetch-site": "same-site"}).status_code == 403
+    assert client.post("/api/projects", json=body, headers={"sec-fetch-site": "cross-site"}).status_code == 403
     assert client.post("/api/projects", json=body, headers={"origin": "http://testserver"}).status_code == 201
     # Reading is allowed from anywhere the browser permits; the browser keeps the answer from other origins.
     assert client.get("/api/projects", headers={"origin": "https://attacker.example"}).status_code == 200

@@ -1,0 +1,90 @@
+/* Colours, fonts and resets for both themes. */
+
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --panel-2: #f1f3f6;
+  --border: #e3e6eb;
+  --border-strong: #d0d5dd;
+  --text: #171a21;
+  --muted: #5d6679;
+  --faint: #7b8494;
+  --accent: #4f46e5;
+  --accent-soft: #eef0ff;
+  --accent-text: #3730a3;
+  --open: #2563eb;
+  --open-soft: #e8f0ff;
+  --discussing: #b45309;
+  --discussing-soft: #fff4e0;
+  --done: #15803d;
+  --done-soft: #e7f7ec;
+  --danger: #dc2626;
+  --danger-soft: #fdecec;
+  /* Inline code and badges carry a border, so they stand out on white and on the grey panels alike. */
+  --code-bg: #eef1f6;
+  --code-border: #d3d9e3;
+  --code-text: #1e2633;
+  --chip-bg: #eef1f5;
+  --chip-border: #d9dee7;
+  --chip-text: #3f4a5c;
+  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
+  --shadow-lg: 0 20px 40px -12px rgb(16 24 40 / 25%);
+  --radius: 10px;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+
+/* The theme is set on <html> before the first paint (index.html), from the saved choice or the system. */
+:root[data-theme="dark"] {
+    --bg: #0f1115;
+    --panel: #16191f;
+    --panel-2: #1d2128;
+    --border: #262b33;
+    --border-strong: #353b45;
+    --text: #e6e8ec;
+    --muted: #a3acbb;
+    --faint: #7f8897;
+    --accent: #818cf8;
+    --accent-soft: #23264a;
+    --accent-text: #c7cbff;
+    --open: #60a5fa;
+    --open-soft: #172338;
+    --discussing: #fbbf24;
+    --discussing-soft: #2e2512;
+    --done: #4ade80;
+    --done-soft: #12291b;
+    --danger: #f87171;
+    --danger-soft: #331618;
+    --code-bg: #262c37;
+    --code-border: #3b4453;
+    --code-text: #e9edf3;
+    --chip-bg: #232935;
+    --chip-border: #3a4352;
+    --chip-text: #d0d6e0;
+    --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+    --shadow-lg: 0 20px 40px -12px rgb(0 0 0 / 60%);
+    color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+kbd {
+  font: 11px/1 var(--mono);
+  padding: 2px 5px;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  color: var(--muted);
+  background: var(--panel);
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

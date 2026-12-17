@@ -1,10 +1,10 @@
-# Open Questions
+# AwaitDecision MCP
 
 A small app that runs on your own machine and keeps track of questions that need a decision before code can change. For example:
 
 > The mobile app accepts symbols in a username, but the API refuses them. Which rule is right? The product owner has to decide.
 
-Questions like these often end up as Markdown files in a repository, as comments in a chat, or nowhere at all. Open Questions keeps them in one place, grouped by project, with the examples, the discussion and, in the end, the decision. AI coding tools can read it too, so they check what is still undecided before they write code.
+Questions like these often end up as Markdown files in a repository, as comments in a chat, or nowhere at all. AwaitDecision MCP keeps them in one place, grouped by project, with the examples, the discussion and, in the end, the decision. AI coding tools can read it too, so they check what is still undecided before they write code.
 
 ## Features
 
@@ -30,22 +30,23 @@ Questions like these often end up as Markdown files in a repository, as comments
 You need [uv](https://docs.astral.sh/uv/) (it installs Python and the dependencies) and, optionally, `make`.
 
 ```bash
-git clone <this repository> open-questions
-cd open-questions
+git clone <this repository> awaitdecision-mcp
+cd awaitdecision-mcp
 make install    # or: uv sync
-make run        # or: uv run open-questions
+make run        # or: uv run awaitdecision-mcp
 ```
 
 Open <http://localhost:8077>, create your first project with ＋ in the sidebar, then press `N` for a new question. The interactive API docs are at <http://localhost:8077/docs>.
 
-`uv run open-questions --help` lists the options (`--host`, `--port`, `--reload`).
+`uv run awaitdecision-mcp --help` lists the options (`--host`, `--port`, `--reload`).
 
 ### Configuration
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `OQ_DB_PATH` | `data/questions.db` in the project folder | The SQLite database file |
-| `OQ_ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1]` | Host names the app answers to, comma-separated |
+| `AWAITDECISION_DB_PATH` | `data/questions.db` in the project folder | The SQLite database file |
+| `AWAITDECISION_ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1]` | Host names the app answers to, comma-separated |
+| `AWAITDECISION_MCP_WRITE` | `1` | `0` removes the MCP tool `create_question`, leaving MCP read-only |
 
 ### Make targets
 
@@ -67,31 +68,32 @@ The app also copies the database each time it starts (at most once an hour) and 
 
 ### Desktop app (Linux)
 
-`make desktop-install` runs the server as a background service that starts at login, and adds an **Open Questions** launcher to the applications menu and an icon to the top bar. `make logs` follows the server's log. See [docs/desktop-app.md](docs/desktop-app.md).
+`make desktop-install` runs the server as a background service that starts at login, and adds an **AwaitDecision MCP** launcher to the applications menu and an icon to the top bar. `make logs` follows the server's log. See [docs/desktop-app.md](docs/desktop-app.md).
 
 ## Security
 
 The app has no login. It is meant to run on your own machine and listens on `127.0.0.1` only. It also protects itself against web pages in your browser:
 
 - Requests for any host name other than the allowed ones are refused, so a web page cannot reach the app through its own domain (DNS rebinding).
-- Requests that change data from another origin are refused (CSRF).
+- Requests that change data from another origin are refused (CSRF), including another app on localhost on another port.
+- The database and its backups are readable by their owner only.
+- Starting it on an address other than this machine (`--host 0.0.0.0`) prints a warning: it has no login.
 - The UI is served with a Content-Security-Policy that allows only its own scripts, and with headers that stop other sites from framing it.
 - Every text is escaped before it is shown; links accept only `http` and `https`; images must really be PNG, JPEG, GIF or WebP (never SVG) and are served sandboxed.
 - Request bodies are limited (1 MB, or 5 MB for an image).
 
-To share it with a team, put it behind a reverse proxy that adds authentication, and set `OQ_ALLOWED_HOSTS` to the proxy's host name.
+To share it with a team, put it behind a reverse proxy that adds authentication, and set `AWAITDECISION_ALLOWED_HOSTS` to the proxy's host name.
 
 ## AI tools
 
-Any AI tool can read the questions, so it can check what is undecided, or already decided, before it proposes a rule:
+Any AI tool can read the questions, so it can check what is undecided, or already decided, before it proposes a rule, and save a new question once you approve it:
 
-- **MCP** (read-only) at `http://localhost:8077/mcp`, with the tools `search_questions`, `get_question`, `list_projects`, `list_decisions` (the rules agreed so far, with their text) and `find_similar_questions` (a duplicate check by title). Register it once per tool:
-  - Claude Code: `claude mcp add --transport http --scope user open-questions http://localhost:8077/mcp`
-  - Codex: `[mcp_servers.open-questions]` with `url = "http://localhost:8077/mcp"` in `~/.codex/config.toml`
+- **MCP** at `http://localhost:8077/mcp`, with the tools `search_questions`, `get_question`, `list_projects`, `list_decisions` (the rules agreed so far, with their text) `find_similar_questions` (a duplicate check by title) and `create_question`. Register it once per tool:
+  - Claude Code: `claude mcp add --transport http --scope user awaitdecision-mcp http://localhost:8077/mcp`
+  - Codex: `[mcp_servers.awaitdecision-mcp]` with `url = "http://localhost:8077/mcp"` in `~/.codex/config.toml`
   - VS Code (Copilot), Cursor and others: an HTTP server entry with that URL in their `mcp.json`
-- **Plain HTTP:** <http://localhost:8077/llms.txt> describes the API for tools that only fetch URLs.
 
-Saving stays on the REST API: a tool drafts the question, and saves it only after you approve.
+A tool drafts the question in the chat and saves it only after you approve. `create_question` only adds: nothing over MCP changes, answers or deletes a question. It is not marked read-only, so tools like Claude Code ask you before each call (don't auto-approve it); it is refused unless the call says you approved it, refused when a question with a similar title exists until you confirm it is different, always saves an open question with no decision, and takes at most 10 questions per 10 minutes. Set `AWAITDECISION_MCP_WRITE=0` to turn it off.
 
 ## API
 
@@ -162,7 +164,7 @@ curl -s -X PATCH localhost:8077/api/questions/1 -H 'content-type: application/js
 ## Project layout
 
 ```
-src/open_questions/
+src/awaitdecision_mcp/
   main.py           create_app(): middleware, API at /api, MCP at /mcp, UI at /
   config.py         settings from the environment, and fixed limits
   security.py       host and origin checks, request size limit, security headers
@@ -171,10 +173,12 @@ src/open_questions/
   schemas.py        request and response models, with limits
   api/              one router per resource: projects, questions, notes, attachments, trash, overview
   services/         the logic the routes and MCP tools share: questions, history, similarity, markdown, backup
-  mcp_server.py     read-only MCP tools
-  llms.txt          the guide served at /llms.txt
-  static/           the UI: index.html, css/, js/ (plain ES modules, no build step)
-tests/              API, security and MCP tests on an in-memory database
+  mcp_server/       MCP tools: reading ones, and create_question, which only adds
+  static/           the UI: index.html, css/ (one file per part of the page), js/ (plain ES modules, no build step)
+    js/lib/         generic pieces: API calls, escaping, dates, toasts and menus, Markdown, editors
+    js/core/        what the features share: constants, state, the URL, data loading, small components
+    js/features/    one file per part of the page: list, drawer, editor, sidebar, export, trash…
+tests/              one file per topic, on an in-memory database; shared helpers in helpers.py
 desktop/            icons, and the Linux launcher, top-bar icon and service installer (linux/install.sh)
 docs/               guides: desktop-app.md
 ```

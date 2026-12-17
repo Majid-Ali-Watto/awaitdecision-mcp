@@ -1,0 +1,50 @@
+/* The question cards, their selection boxes and the list head. */
+
+/* ---------- list ---------- */
+.list { flex: 1; overflow-y: auto; padding: 8px 24px 40px; display: flex; flex-direction: column; gap: 8px; }
+.card {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 14px 16px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+  animation: rise .22s ease both;
+}
+.card:hover { border-color: var(--border-strong); box-shadow: var(--shadow); }
+.card.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.card.is-done .card-title { color: var(--muted); }
+.card.prio-high { box-shadow: inset 3px 0 0 var(--danger); }
+.card.prio-high:hover { box-shadow: inset 3px 0 0 var(--danger), var(--shadow); }
+.card.prio-high.selected { box-shadow: inset 3px 0 0 var(--danger), 0 0 0 3px var(--accent-soft); }
+.card.picked { background: color-mix(in srgb, var(--accent) 7%, var(--panel)); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+
+/* Selection checkbox: on cards it shows on hover, focus, or once anything is selected; always on touch screens. */
+.select-box {
+  flex: none; width: 18px; height: 18px; margin-top: 4px; padding: 0;
+  border: 1.5px solid var(--border-strong); border-radius: 5px; background: var(--panel);
+  display: grid; place-items: center; color: #fff; font-size: 12px; line-height: 1;
+  transition: opacity .12s, background .12s, border-color .12s;
+}
+.select-box:hover { border-color: var(--accent); }
+.select-box[aria-checked="true"], .select-box[aria-checked="mixed"] { background: var(--accent); border-color: var(--accent); }
+.select-box[aria-checked="true"]::after { content: "✓"; }
+.select-box[aria-checked="mixed"]::after { content: ""; width: 8px; height: 2px; border-radius: 1px; background: #fff; }
+.card .select-box { opacity: 0; }
+.card:hover .select-box, .card:focus-within .select-box, .selecting .card .select-box { opacity: 1; }
+@media (hover: none) { .card .select-box { opacity: 1; } }
+
+/* The row above the list: select all and export; with a selection it becomes the bulk action bar. */
+.list-head {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 10px 24px 0; padding: 5px 8px 5px 16px; min-height: 42px;
+  border: 1px solid transparent; border-radius: 10px;
+  position: relative; z-index: 5;
+}
+.list-head .select-box { margin-top: 0; }
+.list-head.active { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.list-count { font-size: 13px; font-weight: 550; color: var(--muted); font-variant-numeric: tabular-nums; }
+.list-head.active .list-count { color: var(--accent-text); }
+.list-head .spacer { flex: 1; }
+.list-head .link-btn kbd { padding: 1px 4px; }
+.bulk { display: flex; gap: 6px; flex-wrap: wrap; }
+.list-head .btn.small svg { width: 16px; height: 16px; fill: currentColor; }

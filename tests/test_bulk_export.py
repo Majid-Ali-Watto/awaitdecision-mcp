@@ -1,8 +1,4 @@
-def make(client, title, **extra):
-    body = {"title": title, "projects": ["Alpha"], **extra}
-    response = client.post("/api/questions", json=body)
-    assert response.status_code == 201, response.text
-    return response.json()
+from helpers import make
 
 
 def test_bulk_update_changes_status_priority_and_topics(client):
@@ -68,6 +64,6 @@ def test_export_several_keeps_the_order_asked(client):
     assert text.startswith("# Open questions\n\n2 questions, exported ")
     assert f"- #{b['id']} Second (Open, High priority)\n- #{a['id']} First" in text
     assert text.index(f"## #{b['id']} Second") < text.index(f"## #{a['id']} First")
-    assert response.headers["content-disposition"].startswith('attachment; filename="open-questions-')
+    assert response.headers["content-disposition"].startswith('attachment; filename="awaitdecision-mcp-')
     assert client.get("/api/export/markdown").status_code == 422
     assert client.get("/api/export/markdown", params={"ids": [999]}).status_code == 404
