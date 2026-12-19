@@ -98,6 +98,8 @@ Any AI tool can read the questions, so it can check what is undecided, or alread
 
 A tool drafts the question in the chat and saves it only after you approve. `create_question` only adds: nothing over MCP changes, answers or deletes a question. It is not marked read-only, so tools like Claude Code ask you before each call (don't auto-approve it). A client that supports MCP elicitation then shows you the title, projects, a summary and any similar questions, and nothing is saved unless you accept there. Other clients need the approval flag instead, and a similar title is refused until you confirm it is different. It always saves an open question with no decision, and takes at most 10 questions per 10 minutes. It is on by default (`AWAITDECISION_MCP_WRITE=1`); set `AWAITDECISION_MCP_WRITE=0` to turn it off.
 
+The MCP server also has **resources**, which your client attaches itself (in Claude Code: type `@` and pick one): `awaitdecision://decisions` (every agreed rule), `awaitdecision://projects/<project>/decisions` and `awaitdecision://questions/<id>`. And **prompts** you start yourself (in Claude Code: `/mcp__awaitdecision-mcp__check_decisions`): `check_decisions` checks the work in the chat against the agreed rules, which it attaches; `draft_question` walks through searching for duplicates, drafting, and saving only after you approve (not offered when `AWAITDECISION_MCP_WRITE=0`).
+
 ## API
 
 Every request and response is JSON under `/api`; the full reference is at `/docs`.
@@ -172,7 +174,7 @@ src/awaitdecision_mcp/
   api/              one router per resource: projects, questions, notes, attachments, trash, overview
   services/         the logic the routes and MCP tools share: questions, history, similarity, markdown, backup
   desktop.py        the Windows desktop app: runs the server, tray icon, opens the UI
-  mcp_server/       MCP tools: reading ones, and create_question, which only adds
+  mcp_server/       MCP tools (reading ones, and create_question, which only adds), resources and prompts
   static/           the UI: index.html, css/ (one file per part of the page), js/ (plain ES modules, no build step)
     js/lib/         generic pieces: API calls, escaping, dates, toasts and menus, Markdown, editors
     js/core/        what the features share: constants, state, the URL, data loading, small components

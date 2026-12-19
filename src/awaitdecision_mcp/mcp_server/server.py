@@ -1,4 +1,4 @@
-"""The MCP server: its instructions and its tools."""
+"""The MCP server: its instructions, tools, resources and prompts."""
 
 from typing import Any
 
@@ -7,7 +7,9 @@ from mcp.types import Tool
 from sqlalchemy.orm import Session, sessionmaker
 
 from awaitdecision_mcp.mcp_server.create_tool import register_create_question
+from awaitdecision_mcp.mcp_server.prompts import register_prompts
 from awaitdecision_mcp.mcp_server.read_tools import register_read_tools
+from awaitdecision_mcp.mcp_server.resources import register_resources
 
 # Sent to every chat that connects, so kept short; so are the tool descriptions.
 READ_RULES = (
@@ -52,4 +54,6 @@ def build_mcp(sessions: sessionmaker[Session], allow_write: bool = True) -> MCPS
     register_read_tools(server, sessions)
     if allow_write:
         register_create_question(server, sessions)
+    register_resources(server, sessions)
+    register_prompts(server, sessions, allow_write)
     return server
