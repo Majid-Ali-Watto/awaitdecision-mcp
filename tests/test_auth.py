@@ -8,14 +8,7 @@ from awaitdecision_mcp.__main__ import main
 from awaitdecision_mcp.auth import load_or_create_token, regenerate_token, token_matches
 from awaitdecision_mcp.config import Settings
 from awaitdecision_mcp.main import create_app
-from helpers import MCP_HEADERS, TEST_TOKEN
-
-INITIALIZE = {
-    "jsonrpc": "2.0",
-    "id": 1,
-    "method": "initialize",
-    "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}},
-}
+from helpers import INITIALIZE, MCP_HEADERS, TEST_TOKEN, rpc_message
 
 
 def without_auth() -> dict[str, str]:
@@ -56,7 +49,7 @@ def test_every_method_on_mcp_needs_the_token(client: TestClient):
 def test_right_token_lets_mcp_initialize(client: TestClient):
     response = client.post("/mcp", headers=MCP_HEADERS, json=INITIALIZE)
     assert response.status_code == 200
-    assert response.json()["result"]["serverInfo"]["name"] == "awaitdecision-mcp"
+    assert rpc_message(response)["result"]["serverInfo"]["name"] == "awaitdecision-mcp"
 
 
 def test_the_rest_api_needs_no_token(client: TestClient):

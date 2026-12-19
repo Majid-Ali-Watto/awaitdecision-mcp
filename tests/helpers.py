@@ -1,5 +1,7 @@
 """Helpers the tests share: making and changing questions, calling MCP tools."""
 
+import json
+
 from sqlalchemy import update
 
 from awaitdecision_mcp.models import Question
@@ -52,11 +54,44 @@ def age(client, question_id, **times):
         session.commit()
 
 
-def mcp_call(client, tool, **arguments):
-    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": arguments}}
-    response = client.post("/mcp", headers=MCP_HEADERS, json=body)
+INITIALIZE = {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}},
+}
+
+
+def rpc_message(response) -> dict:
+    """The JSON-RPC answer in a response: plain JSON, or the SSE event that carries it."""
+    if response.headers.get("content-type", "").startswith("text/event-stream"):
+        events = [json.loads(line[5:]) for line in response.text.splitlines() if line.startswith("data:")]
+        return next(e for e in events if "result" in e or "error" in e)
+    return response.json()
+
+
+def mcp_session(client) -> dict[str, str]:
+    """Headers for the MCP endpoint of this test client: the token and an MCP session, started on first use (the
+    endpoint keeps sessions, as an AI client expects)."""
+    if not hasattr(client, "mcp_session_id"):
+        response = client.post("/mcp", headers=MCP_HEADERS, json=INITIALIZE)
+        assert response.status_code == 200, response.text
+        client.mcp_session_id = response.headers["mcp-session-id"]
+        headers = {**MCP_HEADERS, "mcp-session-id": client.mcp_session_id}
+        notified = client.post("/mcp", headers=headers, json={"jsonrpc": "2.0", "method": "notifications/initialized"})
+        assert notified.status_code == 202, notified.text
+    return {**MCP_HEADERS, "mcp-session-id": client.mcp_session_id}
+
+
+def mcp_request(client, method, params=None) -> dict:
+    body = {"jsonrpc": "2.0", "id": 2, "method": method, "params": params or {}}
+    response = client.post("/mcp", headers=mcp_session(client), json=body)
     assert response.status_code == 200, response.text
-    return response.json()["result"]
+    return rpc_message(response)["result"]
+
+
+def mcp_call(client, tool, **arguments):
+    return mcp_request(client, "tools/call", {"name": tool, "arguments": arguments})
 
 
 def mcp_create(client, **arguments):

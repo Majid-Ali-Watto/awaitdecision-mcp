@@ -35,8 +35,10 @@ def create_app(settings: Settings | None = None, db_url: str | None = None) -> F
 
     mcp_token = load_or_create_token(settings.mcp_token_path)
     mcp = build_mcp(sessions, allow_write=settings.mcp_write)
-    # Stateless JSON: each MCP call stands alone, so a restart of the app never leaves a client with a dead session.
-    mcp_app = mcp.streamable_http_app(stateless_http=True, json_response=True)
+    # Stateful sessions with SSE responses: the server can ask the client a question during a call (elicitation, the
+    # confirmation before a save). A stateless or JSON-only endpoint has no channel for that. A restart of the app
+    # ends the sessions; the client reconnects and starts a new one.
+    mcp_app = mcp.streamable_http_app(stateless_http=False, json_response=False)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:

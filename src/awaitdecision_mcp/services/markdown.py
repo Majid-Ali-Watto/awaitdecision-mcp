@@ -22,9 +22,16 @@ def _refs(refs: list[QuestionRef]) -> str:
     return ", ".join(f"#{r.id} {r.title} ({STATUS_LABEL[r.status]})" for r in refs)
 
 
-def question_markdown(q: QuestionOut, base_url: str, block_limit: int | None = None) -> str:
+def question_markdown(
+    q: QuestionOut,
+    base_url: str,
+    block_limit: int | None = None,
+    decision_limit: int | None = None,
+    notes_limit: int | None = None,
+) -> str:
     """``block_limit`` cuts the context, each example and each note to that many characters (for AI tools, whose
-    context window it would fill); the decision is never cut."""
+    context window it would fill). ``decision_limit`` cuts the decision and ``notes_limit`` keeps only the newest
+    notes; a cut decision names the question's link, where the full text is. ``None`` keeps everything."""
     base = base_url.rstrip("/")
     projects = ", ".join(p.name for p in q.projects) + (" (hybrid)" if q.hybrid else "")
     facts = f"**Status:** {STATUS_LABEL[q.status]} · **Priority:** {PRIORITY_LABEL[q.priority]}"
@@ -69,11 +76,17 @@ def question_markdown(q: QuestionOut, base_url: str, block_limit: int | None = N
         lines += [f"- [{a.filename}]({base}/api/attachments/{a.id})" for a in q.attachments]
         lines.append("")
     if q.notes:
+        shown = q.notes if notes_limit is None else q.notes[-notes_limit:]
         lines += ["### Notes", ""]
-        for n in q.notes:
+        if len(shown) < len(q.notes):
+            lines += [f"_{len(q.notes) - len(shown)} earlier notes are in the app: {base}/#id={q.id}_", ""]
+        for n in shown:
             lines += [f"- **{n.created_at:%Y-%m-%d}:** " + clip(n.body, block_limit).replace("\n", "\n  ")]
         lines.append("")
-    lines += ["### Decision", "", q.decision or "_No decision yet._", ""]
+    decision = q.decision
+    if decision_limit is not None and len(decision) > decision_limit:
+        decision = f"{clip(decision, decision_limit)} The full decision is in the app: {base}/#id={q.id}"
+    lines += ["### Decision", "", decision or "_No decision yet._", ""]
     return "\n".join(lines).strip() + "\n"
 
 

@@ -69,8 +69,23 @@ def list_questions(
     sort: Literal["updated", "created", "priority", "due"] = "updated",
     limit: Annotated[int, Query(ge=1, le=500)] = 200,
     offset: Annotated[int, Query(ge=0)] = 0,
+    repo_path: Annotated[str | None, Query(max_length=500, description="Repository folder, exact match")] = None,
+    branch: Annotated[str | None, Query(max_length=200, description="Git branch; case is ignored")] = None,
 ) -> QuestionList:
-    clauses = filters(q, project, hybrid, topic, priority, asked_to, stale, overdue, decided, kind)
+    clauses = filters(
+        q,
+        project,
+        hybrid,
+        topic,
+        priority,
+        asked_to,
+        stale,
+        overdue,
+        decided,
+        kind,
+        repo_path=repo_path,
+        branch=branch,
+    )
 
     # Counts per status ignore the status filter, so the tabs show what each one would list.
     status_counts = dict(

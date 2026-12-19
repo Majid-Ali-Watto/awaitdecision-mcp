@@ -96,7 +96,7 @@ Any AI tool can read the questions, so it can check what is undecided, or alread
   - Codex: `[mcp_servers.awaitdecision-mcp]` with `url = "http://localhost:8077/mcp"` and `http_headers = { Authorization = "Bearer <token>" }` in `~/.codex/config.toml`
   - VS Code (Copilot), Cursor and others: an HTTP server entry with that URL and `"headers": {"Authorization": "Bearer <token>"}` in their `mcp.json`
 
-A tool drafts the question in the chat and saves it only after you approve. `create_question` only adds: nothing over MCP changes, answers or deletes a question. It is not marked read-only, so tools like Claude Code ask you before each call (don't auto-approve it); it is refused unless the call says you approved it, refused when a question with a similar title exists until you confirm it is different, always saves an open question with no decision, and takes at most 10 questions per 10 minutes. It is on by default (`AWAITDECISION_MCP_WRITE=1`); set `AWAITDECISION_MCP_WRITE=0` to turn it off.
+A tool drafts the question in the chat and saves it only after you approve. `create_question` only adds: nothing over MCP changes, answers or deletes a question. It is not marked read-only, so tools like Claude Code ask you before each call (don't auto-approve it). A client that supports MCP elicitation then shows you the title, projects, a summary and any similar questions, and nothing is saved unless you accept there. Other clients need the approval flag instead, and a similar title is refused until you confirm it is different. It always saves an open question with no decision, and takes at most 10 questions per 10 minutes. It is on by default (`AWAITDECISION_MCP_WRITE=1`); set `AWAITDECISION_MCP_WRITE=0` to turn it off.
 
 ## API
 
@@ -111,7 +111,7 @@ Every request and response is JSON under `/api`; the full reference is at `/docs
 | GET | `/api/topics` | Topics in use, with counts |
 | GET | `/api/asked-to` | Who questions were asked to, with open and total counts |
 | GET | `/api/summary` | Counts: open and total, hybrid, stale, overdue, decided, in the trash (`kind` narrows them), and open per kind |
-| GET | `/api/questions` | Query: `q`, `kind` (`question`, `suggestion` or `improvement`), `project` (id), `hybrid`, `topic`, `asked_to`, `status`, `priority`, `stale`, `overdue`, `decided`, `sort` (`updated`, `created`, `priority` or `due`), `limit`, `offset` |
+| GET | `/api/questions` | Query: `q`, `kind` (`question`, `suggestion` or `improvement`), `project` (id), `hybrid`, `topic`, `asked_to`, `repo_path` (exact folder), `branch` (case ignored), `status`, `priority`, `stale`, `overdue`, `decided`, `sort` (`updated`, `created`, `priority` or `due`), `limit`, `offset` |
 | GET | `/api/questions/similar?title=...` | Questions with a similar title, most alike first (`exclude`, `limit`) |
 | GET | `/api/questions/{id}` | One question |
 | GET | `/api/questions/{id}/markdown` | One question as Markdown |
@@ -157,12 +157,7 @@ curl -s -X POST localhost:8077/api/questions -H 'content-type: application/json'
 - `kind` is `question` (the default), `suggestion` or `improvement`; it can be changed later with PATCH.
 - `source` is `user` or `claude`. Questions an AI tool saves, only after you approve them, carry a ✦ Claude badge. Send `repo_path` and `branch` to record where the question came up.
 
-Record the decision:
-
-```bash
-curl -s -X PATCH localhost:8077/api/questions/1 -H 'content-type: application/json' \
-  -d '{"status": "done", "decision": "Letters, digits, - and . are allowed; agreed with the product owner."}'
-```
+Decisions are recorded by a person in the app: open the question and set its status and decision there. AI tools never mark a question done or write a decision.
 
 ## Project layout
 

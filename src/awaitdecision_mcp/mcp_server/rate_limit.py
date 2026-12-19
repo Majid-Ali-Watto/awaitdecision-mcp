@@ -10,22 +10,35 @@ class RateLimit:
 
     def __init__(self, limit: int, window: float) -> None:
         self.limit, self.window = limit, window
-        self.times: deque[float] = deque()
+        self.events: deque[tuple[int, float]] = deque()  # (ticket, monotonic time), oldest first
+        self.last_ticket = 0
         self.lock = threading.Lock()
 
-    def take(self) -> float:
-        """0 if an event may happen now (and counts it), else the seconds until one may."""
+    def _prune(self, now: float) -> None:
+        while self.events and now - self.events[0][1] >= self.window:
+            self.events.popleft()
+
+    def wait(self) -> float:
+        """0 if an event may happen now, else the seconds until one may. Counts nothing."""
         with self.lock:
             now = time.monotonic()
-            while self.times and now - self.times[0] >= self.window:
-                self.times.popleft()
-            if len(self.times) >= self.limit:
-                return self.window - (now - self.times[0])
-            self.times.append(now)
-            return 0.0
+            self._prune(now)
+            if len(self.events) < self.limit:
+                return 0.0
+            return self.window - (now - self.events[0][1])
 
-    def give_back(self) -> None:
-        """Uncounts the last event, for a call that was refused after it was counted."""
+    def take(self) -> int | None:
+        """Counts an event if one may happen now and returns its ticket; None when the limit is reached."""
         with self.lock:
-            if self.times:
-                self.times.pop()
+            now = time.monotonic()
+            self._prune(now)
+            if len(self.events) >= self.limit:
+                return None
+            self.last_ticket += 1
+            self.events.append((self.last_ticket, now))
+            return self.last_ticket
+
+    def give_back(self, ticket: int) -> None:
+        """Uncounts the event with this ticket, for a call that was refused after it was counted."""
+        with self.lock:
+            self.events = deque(event for event in self.events if event[0] != ticket)

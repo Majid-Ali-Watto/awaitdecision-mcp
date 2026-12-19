@@ -241,10 +241,16 @@ def filters(
     overdue: bool = False,
     decided: bool = False,
     kind: str | None = None,
+    repo_path: str | None = None,
+    branch: str | None = None,
 ) -> list[ColumnElement[bool]]:
     clauses: list[ColumnElement[bool]] = [LIVE]
     if kind:
         clauses.append(Question.kind == kind)
+    if repo_path:
+        clauses.append(Question.repo_path == repo_path.strip())  # the folder as stored, an exact match
+    if branch:
+        clauses.append(func.lower(Question.branch) == branch.strip().casefold())
     if project is not None:
         clauses.append(Question.projects.any(Project.id == project))
     if hybrid:
