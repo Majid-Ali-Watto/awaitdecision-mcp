@@ -48,6 +48,8 @@ Open <http://localhost:8077>, create your first project with ＋ in the sidebar,
 | `AWAITDECISION_ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1]` | Host names the app answers to, comma-separated |
 | `AWAITDECISION_MCP_WRITE` | `1` | `1` keeps the MCP tool `create_question`; `0` removes it, leaving MCP read-only |
 
+The MCP token is in the file `mcp-token`, next to the database (`data/` in the project, the user's data folder for the installed app). It is owner-only and stays the same across restarts.
+
 ### Make targets
 
 | Target | What it does |
@@ -60,20 +62,21 @@ Open <http://localhost:8077>, create your first project with ＋ in the sidebar,
 | `make backup` | Copy the database to `data/backups/questions-*.db` (safe while the app runs) |
 | `make restore FILE=...` | Restore a backup; stop the app first. The current database is kept as `.before-restore` |
 | `make open` | Open the UI in the browser |
-| `make desktop-install` / `make desktop-uninstall` | Linux: add or remove the desktop launcher, top-bar icon and server service ([guide](docs/desktop-app.md)) |
-| `make logs` / `make status` | Follow the server service's log; show whether it runs |
+| `make deb` | Build the Linux installer `dist/awaitdecision-mcp_<version>_amd64.deb` in Docker ([guide](docs/installers.md)) |
+| `make logs` / `make status` | Follow the installed server service's log; show whether it runs |
 | `make clean` | Remove caches; `data/` is kept |
 
 The app also copies the database each time it starts (at most once an hour) and keeps the newest 10 copies as `data/backups/auto-*.db`.
 
-### Desktop app (Linux)
+### Installers (.deb and .exe)
 
-`make desktop-install` runs the server as a background service that starts at login, and adds an **AwaitDecision MCP** launcher to the applications menu and an icon to the top bar. `make logs` follows the server's log. See [docs/desktop-app.md](docs/desktop-app.md).
+The app can be installed like any desktop app, with nothing else to set up (no Python, uv or clone): a **.deb** for Debian and Ubuntu, and a **setup .exe** for Windows. Each user's data is then kept in `~/.local/share/awaitdecision-mcp` (Linux) or `%LOCALAPPDATA%\AwaitDecision MCP` (Windows). `make deb` builds the .deb; the GitHub workflow **Desktop packages** builds both. See [docs/installers.md](docs/installers.md).
 
 ## Security
 
-The app has no login. It is meant to run on your own machine and listens on `127.0.0.1` only. It also protects itself against web pages in your browser:
+The web UI and the REST API have no login. They are meant for your own machine, and the app listens on `127.0.0.1` only. The MCP endpoint (`/mcp`) needs a bearer token, so another program on the machine cannot read or add questions through it. The app also protects itself against web pages in your browser:
 
+- Every request to `/mcp` must carry `Authorization: Bearer <token>`; without it, or with a wrong token, the answer is 401 and nothing runs. The token is created on the first start (see [AI tools](#ai-tools)).
 - Requests for any host name other than the allowed ones are refused, so a web page cannot reach the app through its own domain (DNS rebinding).
 - Requests that change data from another origin are refused (CSRF), including another app on localhost on another port.
 - The database and its backups are readable by their owner only.
@@ -88,10 +91,10 @@ To share it with a team, put it behind a reverse proxy that adds authentication,
 
 Any AI tool can read the questions, so it can check what is undecided, or already decided, before it proposes a rule, and save a new question once you approve it:
 
-- **MCP** at `http://localhost:8077/mcp`, with the tools `search_questions`, `get_question`, `list_projects`, `list_decisions` (the rules agreed so far, with their text) `find_similar_questions` (a duplicate check by title) and `create_question`. Register it once per tool:
-  - Claude Code: `claude mcp add --transport http --scope user awaitdecision-mcp http://localhost:8077/mcp`
-  - Codex: `[mcp_servers.awaitdecision-mcp]` with `url = "http://localhost:8077/mcp"` in `~/.codex/config.toml`
-  - VS Code (Copilot), Cursor and others: an HTTP server entry with that URL in their `mcp.json`
+- **MCP** at `http://localhost:8077/mcp`, with the tools `search_questions`, `get_question`, `list_projects`, `list_decisions` (the rules agreed so far, with their text) `find_similar_questions` (a duplicate check by title) and `create_question`. It needs the bearer token. Get the token and ready-to-paste configs with `awaitdecision-mcp token` (`uv run awaitdecision-mcp token` from the project, `/usr/bin/awaitdecision-mcp token` for the .deb). On Windows the token is in `%LOCALAPPDATA%\AwaitDecision MCP\mcp-token`; put it in the configs below by hand. `awaitdecision-mcp token --regenerate` makes a new token, after which the server must be restarted. Register it once per tool, with the token in place of `<token>`:
+  - Claude Code: `claude mcp add --transport http --scope user awaitdecision-mcp http://localhost:8077/mcp --header "Authorization: Bearer <token>"` (to replace an existing registration, first run `claude mcp remove awaitdecision-mcp --scope user`)
+  - Codex: `[mcp_servers.awaitdecision-mcp]` with `url = "http://localhost:8077/mcp"` and `http_headers = { Authorization = "Bearer <token>" }` in `~/.codex/config.toml`
+  - VS Code (Copilot), Cursor and others: an HTTP server entry with that URL and `"headers": {"Authorization": "Bearer <token>"}` in their `mcp.json`
 
 A tool drafts the question in the chat and saves it only after you approve. `create_question` only adds: nothing over MCP changes, answers or deletes a question. It is not marked read-only, so tools like Claude Code ask you before each call (don't auto-approve it); it is refused unless the call says you approved it, refused when a question with a similar title exists until you confirm it is different, always saves an open question with no decision, and takes at most 10 questions per 10 minutes. It is on by default (`AWAITDECISION_MCP_WRITE=1`); set `AWAITDECISION_MCP_WRITE=0` to turn it off.
 
@@ -173,14 +176,16 @@ src/awaitdecision_mcp/
   schemas.py        request and response models, with limits
   api/              one router per resource: projects, questions, notes, attachments, trash, overview
   services/         the logic the routes and MCP tools share: questions, history, similarity, markdown, backup
+  desktop.py        the Windows desktop app: runs the server, tray icon, opens the UI
   mcp_server/       MCP tools: reading ones, and create_question, which only adds
   static/           the UI: index.html, css/ (one file per part of the page), js/ (plain ES modules, no build step)
     js/lib/         generic pieces: API calls, escaping, dates, toasts and menus, Markdown, editors
     js/core/        what the features share: constants, state, the URL, data loading, small components
     js/features/    one file per part of the page: list, drawer, editor, sidebar, export, trash…
 tests/              one file per topic, on an in-memory database; shared helpers in helpers.py
-desktop/            icons, and the Linux launcher, top-bar icon and service installer (linux/install.sh)
-docs/               guides: desktop-app.md
+desktop/            icons, and the Linux top-bar icon (linux/awaitdecision-mcp-tray), installed by the .deb
+packaging/          the installers: PyInstaller spec, the .deb builder (linux/), the Inno Setup script (windows/)
+docs/               guides: installers.md
 ```
 
 ## Development
@@ -195,6 +200,17 @@ The tests run against an in-memory database, so they never touch `data/`.
 There are no migrations. On startup the app creates missing tables, columns and indexes. A new column must be nullable or have a server default. To rename, retype or drop a column, run `make backup` first and change the table by hand.
 
 Run a single server process: SQLite in WAL mode serves one person and their AI tools easily.
+
+## Author and contact
+
+**Majid Ali**, Full Stack Web Developer (Islamabad, Pakistan).
+
+- Email: [majidaliqau@gmail.com](mailto:majidaliqau@gmail.com)
+- Portfolio: [majidev.netlify.app](https://majidev.netlify.app)
+- LinkedIn: [majid-ali-074b97245](https://www.linkedin.com/in/majid-ali-074b97245/)
+- GitHub: [@Majid-Ali-Watto](https://github.com/Majid-Ali-Watto)
+
+Bug reports and ideas: [open an issue](https://github.com/Majid-Ali-Watto/awaitdecision-mcp/issues).
 
 ## License
 

@@ -7,11 +7,15 @@ from awaitdecision_mcp.models import Question
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 
 
+# The token the test fixtures write into the token file (see conftest.py).
+TEST_TOKEN = "test-token-not-a-real-secret"
+
 MCP_HEADERS = {
     "accept": "application/json, text/event-stream",
     "content-type": "application/json",
     "mcp-protocol-version": "2025-06-18",
     "host": "localhost:8077",  # the MCP endpoint refuses other hosts (DNS-rebinding protection)
+    "authorization": f"Bearer {TEST_TOKEN}",  # the MCP endpoint refuses requests without it
 }
 
 

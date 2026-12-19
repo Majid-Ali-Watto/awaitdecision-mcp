@@ -4,7 +4,7 @@
     awaitdecision-mcp-tray [--url URL]          show the top-bar icon and its menu
     awaitdecision-mcp-tray [--url URL] --open   start the server if needed, open the UI and exit
 
-The server itself runs as the systemd user service ``awaitdecision-mcp.service`` (see install.sh), so it
+The server itself runs as the systemd user service ``awaitdecision-mcp.service`` (installed by the .deb, see packaging/linux/build-deb.sh), so it
 keeps running when the menu is closed. On GNOME the icon needs the AppIndicator extension, which Ubuntu
 enables by default. Uses the system Python with PyGObject and libdbusmenu-glib; nothing from the app's venv.
 """

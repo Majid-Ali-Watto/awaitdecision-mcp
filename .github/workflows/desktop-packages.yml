@@ -1,0 +1,79 @@
+# Builds the installers: the .deb (Linux) and the setup .exe (Windows). PyInstaller cannot build for another OS, so each
+# is built on its own runner. Run it from the Actions tab, or push a tag v<version> to also attach both to a release.
+name: Desktop packages
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  deb:
+    # The oldest supported runner: the frozen server needs a glibc at least as old as the one it is built with.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: packaging/linux/build-deb.sh
+      - name: Check the package
+        run: |
+          dpkg-deb --info dist/*.deb
+          dpkg-deb --contents dist/*.deb | grep -q opt/awaitdecision-mcp/awaitdecision-mcp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: dist/*.deb
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Freeze the app
+        run: |
+          uv sync --frozen --group desktop --no-dev
+          uv run --frozen --no-sync pyinstaller --noconfirm packaging/awaitdecision-mcp.spec
+      - name: Check that the frozen app starts the server
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath "dist\AwaitDecision MCP\AwaitDecision MCP.exe" -ArgumentList "--background", "--port", "8099" -PassThru
+          $ok = $false
+          foreach ($i in 1..60) {
+            try { if ((Invoke-WebRequest -UseBasicParsing http://localhost:8099/api/projects).StatusCode -eq 200) { $ok = $true; break } } catch {}
+            Start-Sleep -Seconds 1
+          }
+          Stop-Process -Id $app.Id -Force
+          if (-not $ok) { Get-Content "$env:LOCALAPPDATA\AwaitDecision MCP\awaitdecision-mcp.log" -ErrorAction SilentlyContinue; exit 1 }
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\iscc.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          $version = (Select-String -Path pyproject.toml -Pattern '^version = "(.*)"').Matches[0].Groups[1].Value
+          & $iscc "/DAppVersion=$version" packaging\windows\awaitdecision-mcp.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*.exe
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [deb, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

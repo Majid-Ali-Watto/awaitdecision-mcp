@@ -5,6 +5,8 @@
 - Origin check: a web page in the browser can send requests to localhost (CSRF). A request that changes data and
   comes from another origin is refused, by its Origin header and, as a second check, by the browser's
   ``Sec-Fetch-Site`` header.
+- Token: the MCP endpoint (``/mcp``) also needs the bearer token from ``auth.py`` on every request, so another
+  program on the machine cannot read or add questions through it. The REST API and the web UI stay as they are.
 - Size limit: a request body larger than the app ever needs is refused before it is read into memory.
 - Headers: a Content-Security-Policy that allows only the app's own scripts, and headers that stop other sites from
   framing or embedding it.
@@ -15,11 +17,13 @@ from urllib.parse import urlsplit
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from awaitdecision_mcp.auth import token_matches
 from awaitdecision_mcp.config import ATTACHMENT_MAX_BYTES, JSON_MAX_BYTES
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 # The interactive API docs load their scripts from a CDN, so they get no Content-Security-Policy.
 DOCS_PATHS = ("/docs", "/redoc")
+MCP_PATHS = ("/mcp",)
 CSP = "; ".join(
     [
         "default-src 'self'",
@@ -68,22 +72,31 @@ class _Refused(Exception):
         self.detail = detail
 
 
-async def _refuse(send: Send, status: int, detail: str) -> None:
+def _is_mcp(path: str) -> bool:
+    return any(path == p or path.startswith(p + "/") for p in MCP_PATHS)
+
+
+async def _refuse(send: Send, status: int, detail: str, extra: list[tuple[bytes, bytes]] | None = None) -> None:
     body = json.dumps({"detail": detail}).encode()
     await send(
         {
             "type": "http.response.start",
             "status": status,
-            "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())],
+            "headers": [
+                (b"content-type", b"application/json"),
+                (b"content-length", str(len(body)).encode()),
+                *(extra or []),
+            ],
         }
     )
     await send({"type": "http.response.body", "body": body})
 
 
 class SecurityMiddleware:
-    def __init__(self, app: ASGIApp, allowed_hosts: tuple[str, ...]) -> None:
+    def __init__(self, app: ASGIApp, allowed_hosts: tuple[str, ...], mcp_token: str) -> None:
         self.app = app
         self.allowed_hosts = frozenset(host_name(h) for h in allowed_hosts)
+        self.mcp_token = mcp_token
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -93,11 +106,22 @@ class SecurityMiddleware:
 
         if host_name(headers.get("host", "")) not in self.allowed_hosts:
             return await _refuse(send, 400, "Unknown host. Set AWAITDECISION_ALLOWED_HOSTS to allow it.")
+        if _is_mcp(path) and not token_matches(headers.get("authorization"), self.mcp_token):
+            # Before any MCP handling; every method, so a preflight or a GET stream is refused the same way.
+            return await _refuse(
+                send,
+                401,
+                "Missing or wrong bearer token. Send Authorization: Bearer <token> (see `awaitdecision-mcp token`).",
+                extra=[(b"www-authenticate", b"Bearer")],
+            )
         if method not in SAFE_METHODS and _cross_origin(headers):
             return await _refuse(send, 403, "Cross-origin request refused")
 
         limit = ATTACHMENT_MAX_BYTES + 1024 if path.endswith("/attachments") else JSON_MAX_BYTES
-        if int(headers.get("content-length") or 0) > limit:
+        declared = headers.get("content-length") or "0"
+        if not declared.isdigit():
+            return await _refuse(send, 400, "Invalid Content-Length header")
+        if int(declared) > limit:
             return await _refuse(send, 413, f"Request body larger than {limit // 1024} KB")
         received = 0
 

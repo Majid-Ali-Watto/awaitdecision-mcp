@@ -40,6 +40,13 @@ def test_large_bodies_are_refused(client: TestClient):
     assert response.status_code == 413
 
 
+def test_malformed_content_length_is_a_bad_request(client: TestClient):
+    response = client.post(
+        "/api/projects", content=b"{}", headers={"content-type": "application/json", "content-length": "abc"}
+    )
+    assert response.status_code == 400
+
+
 def test_security_headers(client: TestClient):
     page = client.get("/")
     csp = page.headers["content-security-policy"]

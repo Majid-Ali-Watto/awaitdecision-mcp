@@ -6,7 +6,7 @@ DB   ?= data/questions.db
 BACKUP_DIR ?= data/backups
 
 .DEFAULT_GOAL := help
-.PHONY: help install run dev test lint format check backup restore open desktop-install desktop-uninstall logs status clean
+.PHONY: help install run dev test lint format check backup restore open deb deb-local logs status clean
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-9s\033[0m %s\n", $$1, $$2}'
@@ -46,11 +46,18 @@ restore: ## Restore a backup: make restore FILE=data/backups/questions-....db (s
 open: ## Open the UI in the browser
 	xdg-open http://$(HOST):$(PORT) >/dev/null 2>&1 || open http://$(HOST):$(PORT)
 
-desktop-install: ## Linux: run the server as a user service, add a launcher and a top-bar icon
-	PORT=$(PORT) desktop/linux/install.sh
+DEB_IMAGE ?= python:3.12.12-slim-bookworm
 
-desktop-uninstall: ## Linux: remove the service, launcher and top-bar icon
-	PORT=$(PORT) desktop/linux/install.sh --uninstall
+deb: ## Build dist/awaitdecision-mcp_<version>_amd64.deb in a Debian 12 container (runs on Debian 12+, Ubuntu 24.04+)
+	mkdir -p dist
+	docker run --rm -e OWNER=$$(id -u):$$(id -g) -v "$$PWD":/src:ro -v "$$PWD/dist":/out $(DEB_IMAGE) sh -c '\
+		apt-get update -qq && apt-get install -y -qq --no-install-recommends binutils >/dev/null \
+		&& pip install --quiet --root-user-action=ignore --disable-pip-version-check uv \
+		&& mkdir /tmp/app && tar -C /src --exclude=./.venv --exclude=./build --exclude=./dist --exclude=./data -cf - . \
+		| tar -C /tmp/app -xf - && /tmp/app/packaging/linux/build-deb.sh /out && chown $$OWNER /out/*.deb'
+
+deb-local: ## Build the .deb on this machine (it then needs a glibc as new as this one)
+	packaging/linux/build-deb.sh
 
 logs: ## Follow the log of the server service (Ctrl+C to stop)
 	journalctl --user -u awaitdecision-mcp -f -n 50

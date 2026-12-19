@@ -9,6 +9,7 @@ from starlette.middleware.gzip import GZipMiddleware
 
 from awaitdecision_mcp import __version__
 from awaitdecision_mcp.api import router as api_router
+from awaitdecision_mcp.auth import load_or_create_token
 from awaitdecision_mcp.config import STATIC_DIR, Settings
 from awaitdecision_mcp.database import create_schema, make_engine
 from awaitdecision_mcp.mcp_server import build_mcp
@@ -18,7 +19,8 @@ from awaitdecision_mcp.services.questions import purge_old_trash
 
 
 def create_app(settings: Settings | None = None, db_url: str | None = None) -> FastAPI:
-    """The whole app. ``db_url`` overrides the settings' database, e.g. ``sqlite://`` for an in-memory one."""
+    """The whole app. ``db_url`` overrides the settings' database, e.g. ``sqlite://`` for an in-memory one.
+    The MCP token is read from (or created in) ``settings.mcp_token_path`` when the app is created."""
     settings = settings or Settings.from_env()
     engine = make_engine(db_url or settings.db_url)
     if engine.url.database and engine.url.database != ":memory:":
@@ -31,6 +33,7 @@ def create_app(settings: Settings | None = None, db_url: str | None = None) -> F
     with sessions() as session:
         purge_old_trash(session)
 
+    mcp_token = load_or_create_token(settings.mcp_token_path)
     mcp = build_mcp(sessions, allow_write=settings.mcp_write)
     # Stateless JSON: each MCP call stands alone, so a restart of the app never leaves a client with a dead session.
     mcp_app = mcp.streamable_http_app(stateless_http=True, json_response=True)
@@ -49,7 +52,7 @@ def create_app(settings: Settings | None = None, db_url: str | None = None) -> F
     )
     app.state.sessions = sessions
     app.add_middleware(GZipMiddleware, minimum_size=1024)
-    app.add_middleware(SecurityMiddleware, allowed_hosts=settings.allowed_hosts)
+    app.add_middleware(SecurityMiddleware, allowed_hosts=settings.allowed_hosts, mcp_token=mcp_token)
     app.include_router(api_router, prefix="/api")
 
     app.router.routes.extend(mcp_app.routes)  # POST /mcp
