@@ -85,3 +85,20 @@ def test_kinds_have_their_own_sections(client):
     history = client.get(f"/api/questions/{suggestion['id']}/history").json()
     assert (history[-1]["field"], history[-1]["old"], history[-1]["new"]) == ("kind", "suggestion", "improvement")
     assert "**Type:** Improvement" in client.get(f"/api/questions/{suggestion['id']}/markdown").text
+
+
+def test_similar_questions_look_past_the_newest_candidates_and_long_titles(client):
+    older_match = make(client, "Quokka sync protocol")
+    for i in range(305):  # more recent questions than the candidate limit, sharing one word with the query
+        make(client, f"Service validation rule number {i}")
+    found = client.get("/api/questions/similar", params={"title": "Quokka sync protocol for service"}).json()
+    assert older_match["id"] in [x["id"] for x in found]
+
+    # A long title: its shared words come last in the alphabet, past the first words that were compared.
+    alphabet_first = (
+        "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike november oscar papa "
+    )
+    rare = make(client, "Yankee zulu review")
+    long_title = alphabet_first + "quebec romeo sierra tango uniform victor whiskey yankee zulu"
+    found = client.get("/api/questions/similar", params={"title": long_title}).json()
+    assert rare["id"] in [x["id"] for x in found]

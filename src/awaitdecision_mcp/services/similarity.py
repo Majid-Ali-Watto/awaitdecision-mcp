@@ -2,10 +2,9 @@
 
 import re
 
-from sqlalchemy import or_, select
+from sqlalchemy import case, or_, select
 from sqlalchemy.orm import Session
 
-from awaitdecision_mcp.config import SEARCH_MAX_TERMS
 from awaitdecision_mcp.models import Question
 from awaitdecision_mcp.schemas import SimilarQuestion
 from awaitdecision_mcp.services.questions import LIVE, like
@@ -28,17 +27,21 @@ def similar_questions(
     session: Session, title: str, exclude: int | None = None, limit: int = 5
 ) -> list[SimilarQuestion]:
     """Questions sharing at least two significant words with ``title`` (one, if it has only one), most alike first."""
-    stems = sorted(title_stems(title))[: SEARCH_MAX_TERMS * 2]
+    stems = sorted(title_stems(title))
     if not stems:
         return []
-    clauses = [LIVE, or_(*(Question.title.ilike(like(s), escape="\\") for s in stems))]
+    matches = [Question.title.ilike(like(s), escape="\\") for s in stems]
+    clauses = [LIVE, or_(*matches)]
     if exclude is not None:
         clauses.append(Question.id != exclude)
+    # The candidates with the most words in common come first, so a question sharing few words is not cut off by
+    # newer ones that share only a common word.
+    overlap = sum(case((m, 1), else_=0) for m in matches)
     # Only the columns needed: no relationship is loaded for the candidates.
     rows = session.execute(
         select(Question.id, Question.title, Question.status, Question.decision)
         .where(*clauses)
-        .order_by(Question.updated_at.desc())
+        .order_by(overlap.desc(), Question.updated_at.desc())
         .limit(CANDIDATES)
     ).all()
     needed = min(2, len(stems))
