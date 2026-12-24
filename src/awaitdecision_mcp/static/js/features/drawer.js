@@ -32,11 +32,15 @@ export async function openQuestion(id) {
 }
 
 export function closeDrawer() {
+  const drawer = $('#drawer');
+  // Hiding the panel drops the focus from its buttons; a keyboard user gets it back on the question's card.
+  const back = drawer.contains(document.activeElement) && state.openId ? $(`.card[data-id="${state.openId}"]`) : null;
   state.openId = null;
   state.current = null;
   writeHash();
-  $('#drawer').hidden = true;
+  drawer.hidden = true;
   $$('.card.selected').forEach((c) => c.classList.remove('selected'));
+  back?.focus();
 }
 
 export function renderDrawer(q) {

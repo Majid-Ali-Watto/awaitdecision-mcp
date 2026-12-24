@@ -8,10 +8,12 @@
   --border-strong: #d0d5dd;
   --text: #171a21;
   --muted: #5d6679;
-  --faint: #7b8494;
+  --faint: #646d7e;
   --accent: #4f46e5;
   --accent-soft: #eef0ff;
   --accent-text: #3730a3;
+  /* Text on a solid accent, done or danger background: those are light colours in the dark theme. */
+  --on-solid: #ffffff;
   --open: #2563eb;
   --open-soft: #e8f0ff;
   --discussing: #b45309;
@@ -43,10 +45,11 @@
     --border-strong: #353b45;
     --text: #e6e8ec;
     --muted: #a3acbb;
-    --faint: #7f8897;
+    --faint: #8b94a3;
     --accent: #818cf8;
     --accent-soft: #23264a;
     --accent-text: #c7cbff;
+    --on-solid: #0f1115;
     --open: #60a5fa;
     --open-soft: #172338;
     --discussing: #fbbf24;

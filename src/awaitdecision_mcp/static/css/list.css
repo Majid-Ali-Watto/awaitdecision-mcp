@@ -22,7 +22,7 @@
 .select-box {
   flex: none; width: 18px; height: 18px; margin-top: 4px; padding: 0;
   border: 1.5px solid var(--border-strong); border-radius: 5px; background: var(--panel);
-  display: grid; place-items: center; color: #fff; font-size: 12px; line-height: 1;
+  display: grid; place-items: center; color: var(--on-solid); font-size: 12px; line-height: 1;
   transition: opacity .12s, background .12s, border-color .12s;
 }
 .select-box:hover { border-color: var(--accent); }

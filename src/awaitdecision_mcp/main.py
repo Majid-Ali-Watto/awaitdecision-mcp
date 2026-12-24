@@ -6,6 +6,8 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import sessionmaker
 from starlette.middleware.gzip import GZipMiddleware
+from starlette.responses import Response
+from starlette.types import Scope
 
 from awaitdecision_mcp import __version__
 from awaitdecision_mcp.api import router as api_router
@@ -16,6 +18,15 @@ from awaitdecision_mcp.mcp_server import build_mcp
 from awaitdecision_mcp.security import SecurityMiddleware
 from awaitdecision_mcp.services.backup import auto_backup, restrict_to_owner
 from awaitdecision_mcp.services.questions import purge_old_trash
+
+
+class UiFiles(StaticFiles):
+    """The browser checks each file with its ETag, so an upgrade never mixes old and new scripts and styles."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 def create_app(settings: Settings | None = None, db_url: str | None = None) -> FastAPI:
@@ -58,5 +69,5 @@ def create_app(settings: Settings | None = None, db_url: str | None = None) -> F
     app.include_router(api_router, prefix="/api")
 
     app.router.routes.extend(mcp_app.routes)  # POST /mcp
-    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="ui")
+    app.mount("/", UiFiles(directory=STATIC_DIR, html=True), name="ui")
     return app

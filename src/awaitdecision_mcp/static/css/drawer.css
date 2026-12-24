@@ -73,7 +73,7 @@ button.decision.empty:hover { color: var(--text); border-left-color: var(--done)
 .btn.ask { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
 .btn.ask:hover { background: var(--accent-soft); filter: brightness(.97); }
 a.btn { text-decoration: none; color: inherit; }
-a.btn.primary { color: #fff; }
+a.btn.primary { color: var(--on-solid); }
 a.btn[aria-disabled="true"] { opacity: .5; pointer-events: none; }
 .drawer-foot {
   margin-top: auto; position: sticky; bottom: 0;

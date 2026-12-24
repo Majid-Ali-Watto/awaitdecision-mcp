@@ -93,3 +93,10 @@ def test_listing_questions_takes_the_same_queries_for_any_number(client: TestCli
             "/api/questions", json={"title": f"Q{i}", "projects": ["Alpha", "Beta"], "blocked_by": [first["id"]]}
         )
     assert queries_for_list() == one
+
+
+def test_ui_files_are_revalidated_after_an_upgrade(client):
+    first = client.get("/css/base.css")
+    assert first.headers["cache-control"] == "no-cache"
+    again = client.get("/css/base.css", headers={"If-None-Match": first.headers["etag"]})
+    assert (again.status_code, again.headers["cache-control"]) == (304, "no-cache")

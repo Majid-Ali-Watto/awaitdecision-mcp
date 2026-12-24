@@ -10,15 +10,15 @@
 }
 .btn:hover { background: var(--panel-2); }
 .btn:active { transform: translateY(1px); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-solid); }
 .btn.primary:hover { filter: brightness(1.08); }
-.btn.primary kbd { background: transparent; color: rgb(255 255 255 / 75%); border-color: rgb(255 255 255 / 35%); }
+.btn.primary kbd { background: transparent; color: inherit; border-color: currentColor; }
 .btn.ghost { background: transparent; }
 .btn.ghost:hover { background: var(--panel-2); }
-.btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: var(--on-solid); }
 .btn.danger.ghost { background: transparent; color: var(--danger); border-color: transparent; }
 .btn.danger.ghost:hover { background: var(--danger-soft); }
-.btn.success { background: var(--done); border-color: var(--done); color: #fff; }
+.btn.success { background: var(--done); border-color: var(--done); color: var(--on-solid); }
 .btn.small { height: 30px; padding: 0 10px; font-size: 13px; }
 .icon-btn {
   border: 0; background: none; color: var(--muted);

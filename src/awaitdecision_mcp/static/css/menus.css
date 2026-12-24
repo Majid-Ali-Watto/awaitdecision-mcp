@@ -45,7 +45,7 @@
   transition: all .15s;
 }
 .check:hover { border-color: var(--done); color: var(--done); }
-.check.on { background: var(--done); border-color: var(--done); color: #fff; }
+.check.on { background: var(--done); border-color: var(--done); color: var(--on-solid); }
 mark { background: #fde68a; color: inherit; border-radius: 2px; padding: 0 1px; }
 [data-theme="dark"] mark { background: #5b4a12; }
 
