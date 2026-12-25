@@ -26,7 +26,7 @@ from pathlib import Path
 
 import uvicorn
 
-from awaitdecision_mcp.config import PROJECT_DIR, user_data_dir
+from awaitdecision_mcp.config import PROJECT_DIR, STOP_TIMEOUT_SECONDS, user_data_dir
 
 APP_NAME = "AwaitDecision MCP"
 START_TIMEOUT = 30
@@ -118,7 +118,12 @@ class ServerThread(threading.Thread):
     def __init__(self, port: int) -> None:
         super().__init__(name="server", daemon=True)
         config = uvicorn.Config(
-            "awaitdecision_mcp.main:create_app", factory=True, host="127.0.0.1", port=port, log_level="info"
+            "awaitdecision_mcp.main:create_app",
+            factory=True,
+            host="127.0.0.1",
+            port=port,
+            log_level="info",
+            timeout_graceful_shutdown=STOP_TIMEOUT_SECONDS,
         )
         self.server = uvicorn.Server(config)
 

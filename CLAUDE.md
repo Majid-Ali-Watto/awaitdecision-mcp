@@ -52,7 +52,7 @@ Package `src/awaitdecision_mcp/`, installed into `.venv` by `uv sync`; `uv run a
   - `js/lib/`: generic pieces that know nothing of the app's state: `api.js`, `util.js` (`esc`, `vscodeFileHref`), `format.js` (dates), `ui.js` (toasts, `run`, confirm dialog, dropdown menus), `markdown.js` (the safe renderer), `md-editor.js` (the rich text editor), `question-picker.js`.
   - `js/core/`: what features share: `constants.js`, `state.js`, `url.js` (filters in the hash), `data.js` (loading, `refresh`, `setFilter`), `components.js` (chips, badges, flags, highlights).
   - `js/features/`: one file per part of the page, each rendering its part and exporting a `bindX()` for its events: `shell`, `sidebar`, `list`, `selection`, `bulk`, `actions` (status, trash, patch), `trash`, `drawer`, `history`, `notes`, `attachments`, `ask-claude`, `export`, `editor`, `projects`, `shortcuts`. A new feature gets a file here, not more code in `app.js`.
-- `tests/`: one file per topic (`test_api`, `test_filters`, `test_relations`, `test_history_notes`, `test_trash`, `test_attachments`, `test_markdown`, `test_bulk_export`, `test_mcp`, `test_resources_prompts`, `test_elicitation`, `test_rate_limit`, `test_auth`, `test_security`, `test_storage`, `test_desktop`); shared helpers in `helpers.py`, the in-memory app in `conftest.py`.
+- `tests/`: one file per topic (`test_api`, `test_filters`, `test_relations`, `test_history_notes`, `test_trash`, `test_attachments`, `test_markdown`, `test_bulk_export`, `test_mcp`, `test_resources_prompts`, `test_elicitation`, `test_rate_limit`, `test_auth`, `test_security`, `test_storage`, `test_desktop`, `test_shutdown`); shared helpers in `helpers.py`, the in-memory app in `conftest.py`.
 
 ## Rules that must hold
 

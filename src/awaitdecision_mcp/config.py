@@ -37,6 +37,8 @@ SEARCH_MAX_TERMS = 10
 # Automatic database copies: how many are kept, and at most one per this many hours.
 BACKUP_KEEP = 10
 BACKUP_MIN_HOURS = 1
+# When the server stops, unfinished requests get this long; without a limit one stuck request blocks the stop.
+STOP_TIMEOUT_SECONDS = 5
 
 DEFAULT_ALLOWED_HOSTS = ("localhost", "127.0.0.1", "[::1]")
 # The MCP tool that saves questions takes at most this many in this many seconds, so a looping agent cannot flood

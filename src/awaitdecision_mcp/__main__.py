@@ -10,7 +10,7 @@ import sys
 import uvicorn
 
 from awaitdecision_mcp.auth import client_configs, load_or_create_token, regenerate_token
-from awaitdecision_mcp.config import Settings
+from awaitdecision_mcp.config import STOP_TIMEOUT_SECONDS, Settings
 
 LOOPBACK_NAMES = ("localhost",)
 
@@ -65,7 +65,14 @@ def main(argv: list[str] | None = None) -> None:
             "change and delete every question. Put it behind a reverse proxy with authentication instead.",
             file=sys.stderr,
         )
-    uvicorn.run("awaitdecision_mcp.main:create_app", factory=True, host=args.host, port=args.port, reload=args.reload)
+    uvicorn.run(
+        "awaitdecision_mcp.main:create_app",
+        factory=True,
+        host=args.host,
+        port=args.port,
+        reload=args.reload,
+        timeout_graceful_shutdown=STOP_TIMEOUT_SECONDS,
+    )
 
 
 if __name__ == "__main__":
