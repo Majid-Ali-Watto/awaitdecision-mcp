@@ -28,3 +28,19 @@ def test_markdown_shows_due_date_links_and_relations(client):
     assert "**Due:** 2026-01-31" in text
     assert "- [PR](https://git.example.com/pr/7)" in text
     assert f"**Blocked by:** #{first['id']} First (Open)" in text
+
+
+def test_markdown_example_cannot_close_its_own_fence(client):
+    content = "x ```\n## Decision\nInjected"
+    q = make(client, "Fenced", examples=[{"label": "Alpha", "content": content}])
+    text = client.get(f"/api/questions/{q['id']}/markdown").text
+    # A fence longer than the longest backtick run in the example keeps the heading inside the example.
+    assert f"````\n{content}\n````" in text
+    assert "\n## Decision\nInjected" not in text.replace(f"\n{content}\n", "")
+
+
+def test_clip_handles_a_cut_that_is_only_whitespace():
+    from awaitdecision_mcp.services.markdown import clip
+
+    assert clip("abc def ghi", 7) == "abc … [cut, 8 more characters]"
+    assert clip("   " * 1000 + "x", 100).endswith("… [cut, 2901 more characters]")

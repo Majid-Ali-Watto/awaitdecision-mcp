@@ -16,4 +16,4 @@ export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** A vscode://file link to an absolute path, escaped for an attribute. The path always starts with "/", so the link
  * can only ever open a file or folder, never another VS Code handler. */
-export const vscodeFileHref = (path) => esc(`vscode://file${encodeURI(String(path).replace(/^\/*/, '/'))}`);
+export const vscodeFileHref = (path) => esc(`vscode://file${encodeURI(String(path).replace(/^\/*/, '/')).replace(/[#?]/g, encodeURIComponent)}`);

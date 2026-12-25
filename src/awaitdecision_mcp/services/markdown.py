@@ -14,7 +14,8 @@ def clip(text: str, limit: int | None) -> str:
     """``text`` cut to ``limit`` characters at a word break, with a marker saying it was cut; ``None`` keeps it all."""
     if limit is None or len(text) <= limit:
         return text
-    cut = text[:limit].rsplit(None, 1)[0] if " " in text[:limit] else text[:limit]
+    words = text[:limit].rsplit(None, 1)  # empty when the cut part is only whitespace
+    cut = words[0] if words else text[:limit]
     return f"{cut} … [cut, {len(text) - len(cut)} more characters]"
 
 
@@ -70,7 +71,11 @@ def question_markdown(
         for e in q.examples:
             if e.label:
                 lines.append(f"**{e.label}**")
-            lines += ["```", clip(e.content, block_limit), "```", ""]
+            content = clip(e.content, block_limit)
+            # The fence is longer than any run of backticks in the content, so the content cannot close it early.
+            longest = max((len(run) for run in re.findall(r"`+", content)), default=0)
+            fence = "`" * max(3, longest + 1)
+            lines += [fence, content, fence, ""]
     if q.attachments:
         lines += ["### Screenshots", ""]
         lines += [f"- [{a.filename}]({base}/api/attachments/{a.id})" for a in q.attachments]
